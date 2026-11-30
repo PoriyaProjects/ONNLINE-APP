@@ -1,0 +1,256 @@
+<div class="gd-root" [attr.data-theme]="theme" dir="rtl" lang="he">
+  <header class="gd-header">
+    <div>
+      <p class="gd-kicker">Chameleon BI</p>
+      <h1>לוח הערכות גריאטריות</h1>
+      <p class="gd-lead">מעקב ביצוע {{ label237 }} ו-{{ label238 }} לאשפוזים מגיל 65</p>
+    </div>
+    <div class="gd-header__actions">
+      <span class="gd-count" aria-live="polite">{{ filtered.length }} רשומות</span>
+      <button type="button" class="gd-switch" [attr.aria-pressed]="theme === 'dark'" (click)="toggleTheme()">
+        <mat-icon>{{ theme === 'dark' ? 'wb_sunny' : 'brightness_3' }}</mat-icon>
+        <span>{{ theme === 'dark' ? 'מצב בהיר' : 'מצב כהה' }}</span>
+      </button>
+      <button type="button" class="gd-switch" [attr.aria-pressed]="privacy" (click)="togglePrivacy()">
+        <mat-icon>{{ privacy ? 'visibility_off' : 'visibility' }}</mat-icon>
+        <span>הסתר פרטים מזהים</span>
+      </button>
+    </div>
+  </header>
+
+  <section class="gd-toolbar" aria-label="סינון">
+    <div class="gd-seg" role="tablist" aria-label="סוג הערכה">
+      <span class="gd-seg__pill" [style.transform]="segShift()"></span>
+      <button type="button" role="tab" [attr.aria-selected]="measureType === '237'" [class.is-on]="measureType === '237'" (click)="setMeasure('237')">{{ label237 }}</button>
+      <button type="button" role="tab" [attr.aria-selected]="measureType === '238'" [class.is-on]="measureType === '238'" (click)="setMeasure('238')">{{ label238 }}</button>
+      <button type="button" role="tab" [attr.aria-selected]="measureType === 'ALL'" [class.is-on]="measureType === 'ALL'" (click)="setMeasure('ALL')">השוואה משולבת</button>
+    </div>
+
+    <div class="gd-filters">
+      <label class="gd-field">
+        <span>מתאריך</span>
+        <input type="date" name="startDate" [ngModel]="startDate" (ngModelChange)="onStart($event)">
+      </label>
+      <label class="gd-field">
+        <span>עד תאריך</span>
+        <input type="date" name="endDate" [ngModel]="endDate" (ngModelChange)="onEnd($event)">
+      </label>
+
+      <div class="gd-pop" #unitBox>
+        <span class="gd-field-label" id="gd-units-label">מחלקות</span>
+        <button type="button" class="gd-field-btn" aria-labelledby="gd-units-label" [attr.aria-expanded]="unitsOpen" (click)="toggleUnits()">
+          {{ unitButtonLabel }}
+        </button>
+        <div class="gd-pop__panel" *ngIf="unitsOpen">
+          <input type="search" [(ngModel)]="unitSearch" placeholder="חיפוש מחלקה" aria-label="חיפוש מחלקה">
+          <button type="button" class="gd-text-btn" (click)="clearUnits()">כל המחלקות</button>
+          <label class="gd-check" *ngFor="let unit of filteredUnits">
+            <input type="checkbox" [checked]="isUnitSelected(unit.UnitId)" (change)="toggleUnit(unit.UnitId)">
+            <span>{{ unit.Name }}</span>
+          </label>
+          <p class="gd-pop__empty" *ngIf="!filteredUnits.length">אין מחלקות תואמות</p>
+        </div>
+      </div>
+
+      <label class="gd-field">
+        <span>ציון</span>
+        <select [ngModel]="gradeFilter" (ngModelChange)="onGradeFilter($event)">
+          <option value="all">הכל</option>
+          <option value="positive">חיובי (מעל 0)</option>
+          <option value="zero">אפס</option>
+          <option value="none">ללא ציון</option>
+        </select>
+      </label>
+
+      <label class="gd-field gd-field--search">
+        <span>חיפוש</span>
+        <input type="search" [ngModel]="search" (ngModelChange)="onSearch($event)" placeholder="שם, ת.ז. או מס׳ אשפוז" aria-label="חיפוש מטופל">
+      </label>
+
+      <button type="button" class="gd-switch" [attr.aria-pressed]="onlyGraded" (click)="toggleGraded()">
+        <span class="gd-switch__knob" aria-hidden="true"></span>
+        <span>הושלמו בלבד</span>
+      </button>
+    </div>
+  </section>
+
+  <div class="gd-error" *ngIf="!loading && error" role="alert">
+    <div>
+      <h2>לא הצלחנו לטעון את הנתונים</h2>
+      <p>{{ error }}</p>
+    </div>
+    <button type="button" (click)="reload()">נסו שוב</button>
+  </div>
+
+  <div class="gd-skel" *ngIf="loading" aria-hidden="true">
+    <div class="gd-skel__block" *ngFor="let item of skeleton"></div>
+    <div class="gd-skel__chart" *ngFor="let item of skeleton"></div>
+  </div>
+
+  <ng-container *ngIf="!loading && !error">
+    <section class="gd-kpis" aria-label="סיכום">
+      <article class="gd-kpi gd-kpi--indigo">
+        <span class="gd-kpi__icon"><mat-icon>people</mat-icon></span>
+        <p>סה״כ אשפוזים זכאים (65+)</p>
+        <strong>{{ kpi.eligibleAdmissions }}</strong>
+        <small>אשפוזים ייחודיים לפי מספר אשפוז</small>
+      </article>
+
+      <article class="gd-kpi gd-kpi--teal">
+        <span class="gd-kpi__icon"><mat-icon>assignment_turned_in</mat-icon></span>
+        <p>שיעור ביצוע הערכה</p>
+        <ng-container *ngIf="!combined; else splitCompletion">
+          <strong>{{ kpi.completionRate }}%</strong>
+          <div class="gd-bar"><span [style.width.%]="kpi.completionRate"></span></div>
+          <small>{{ kpi.completionCount }} מתוך {{ kpi.rowCount }} הערכות</small>
+        </ng-container>
+        <ng-template #splitCompletion>
+          <div class="gd-split">
+            <div>
+              <span>{{ label237 }}</span>
+              <b>{{ kpi.rate237 }}%</b>
+              <div class="gd-bar"><span [style.width.%]="kpi.rate237"></span></div>
+              <small>{{ kpi.graded237 }}/{{ kpi.count237 }}</small>
+            </div>
+            <div>
+              <span>{{ label238 }}</span>
+              <b>{{ kpi.rate238 }}%</b>
+              <div class="gd-bar gd-bar--teal"><span [style.width.%]="kpi.rate238"></span></div>
+              <small>{{ kpi.graded238 }}/{{ kpi.count238 }}</small>
+            </div>
+          </div>
+        </ng-template>
+      </article>
+
+      <article class="gd-kpi gd-kpi--emerald">
+        <span class="gd-kpi__icon"><mat-icon>star</mat-icon></span>
+        <p>שיעור ציונים חיוביים (מעל 0)</p>
+        <ng-container *ngIf="!combined; else splitPositive">
+          <strong>{{ kpi.positiveRate }}%</strong>
+          <div class="gd-bar gd-bar--emerald"><span [style.width.%]="kpi.positiveRate"></span></div>
+          <small>{{ kpi.positiveCount }} מתוך {{ kpi.gradedCount }} הערכות עם ציון</small>
+        </ng-container>
+        <ng-template #splitPositive>
+          <div class="gd-split">
+            <div>
+              <span>{{ label237 }}</span>
+              <b>{{ kpi.ratePositive237 }}%</b>
+              <div class="gd-bar gd-bar--emerald"><span [style.width.%]="kpi.ratePositive237"></span></div>
+              <small>{{ kpi.positive237 }}/{{ kpi.gradedPositive237 }}</small>
+            </div>
+            <div>
+              <span>{{ label238 }}</span>
+              <b>{{ kpi.ratePositive238 }}%</b>
+              <div class="gd-bar gd-bar--teal"><span [style.width.%]="kpi.ratePositive238"></span></div>
+              <small>{{ kpi.positive238 }}/{{ kpi.gradedPositive238 }}</small>
+            </div>
+          </div>
+        </ng-template>
+      </article>
+
+      <article class="gd-kpi gd-kpi--amber">
+        <span class="gd-kpi__icon"><mat-icon>schedule</mat-icon></span>
+        <p>זמן חציוני מקבלה להערכה</p>
+        <strong>{{ medianText }}</strong>
+        <span class="gd-warn" [class.is-hot]="kpi.over24 > 0">{{ kpi.over24 }} הערכות מעל 24 שעות</span>
+      </article>
+    </section>
+
+    <div class="gd-empty" *ngIf="!filtered.length">
+      <h2>אין רשומות להצגה</h2>
+      <p *ngIf="rows.length">הסינון המקומי מסתיר את כל הרשומות.</p>
+      <p *ngIf="!rows.length">לא נמצאו אשפוזים זכאים עבור הסינון שנבחר.</p>
+      <button type="button" *ngIf="rows.length" (click)="clearClient()">נקה סינון מקומי</button>
+    </div>
+
+    <app-gd-charts *ngIf="filtered.length" [rows]="filtered" [combined]="combined" [theme]="theme"></app-gd-charts>
+
+    <section class="gd-table-card" *ngIf="filtered.length" aria-label="רשומות מטופלים">
+      <header class="gd-table-card__bar">
+        <h2>רשומות מטופלים</h2>
+        <div class="gd-table-card__actions">
+          <div class="gd-pop" #columnBox>
+            <button type="button" class="gd-ghost" [attr.aria-expanded]="columnsOpen" (click)="toggleColumns()">עמודות</button>
+            <div class="gd-pop__panel gd-pop__panel--end" *ngIf="columnsOpen">
+              <label class="gd-check" *ngFor="let column of activeColumns">
+                <input type="checkbox" [checked]="!hidden[column.id]" (change)="toggleColumn(column.id)">
+                <span>{{ column.label }}</span>
+              </label>
+            </div>
+          </div>
+          <button type="button" class="gd-primary" (click)="exportCsv()">
+            <mat-icon>cloud_download</mat-icon>
+            ייצוא ל-CSV
+          </button>
+        </div>
+      </header>
+
+      <div class="gd-table-wrap">
+        <table mat-table [dataSource]="dataSource" matSort class="gd-table">
+          <ng-container matColumnDef="measure">
+            <th mat-header-cell *matHeaderCellDef mat-sort-header>הערכה</th>
+            <td mat-cell *matCellDef="let row"><span class="gd-measure" [class.is-238]="row.MeasureCode === 238">{{ measureText(row) }}</span></td>
+          </ng-container>
+          <ng-container matColumnDef="name">
+            <th mat-header-cell *matHeaderCellDef mat-sort-header>מחלקה</th>
+            <td mat-cell *matCellDef="let row">{{ row.Name }}</td>
+          </ng-container>
+          <ng-container matColumnDef="fullName">
+            <th mat-header-cell *matHeaderCellDef mat-sort-header>שם מטופל</th>
+            <td mat-cell *matCellDef="let row">{{ showName(row) }}</td>
+          </ng-container>
+          <ng-container matColumnDef="idNum">
+            <th mat-header-cell *matHeaderCellDef mat-sort-header>ת.ז.</th>
+            <td mat-cell *matCellDef="let row" class="gd-num">{{ row.IdNum }}</td>
+          </ng-container>
+          <ng-container matColumnDef="admissionNo">
+            <th mat-header-cell *matHeaderCellDef mat-sort-header>מס׳ אשפוז</th>
+            <td mat-cell *matCellDef="let row" class="gd-num">{{ row.AdmissionNo }}</td>
+          </ng-container>
+          <ng-container matColumnDef="age">
+            <th mat-header-cell *matHeaderCellDef mat-sort-header>גיל</th>
+            <td mat-cell *matCellDef="let row" class="gd-num">{{ row.Age }}</td>
+          </ng-container>
+          <ng-container matColumnDef="admission">
+            <th mat-header-cell *matHeaderCellDef mat-sort-header>מועד קבלה</th>
+            <td mat-cell *matCellDef="let row" class="gd-num">{{ formatWhen(row.AdmDate, row.AdmTime) }}</td>
+          </ng-container>
+          <ng-container matColumnDef="hasGrade">
+            <th mat-header-cell *matHeaderCellDef mat-sort-header>סטטוס</th>
+            <td mat-cell *matCellDef="let row">
+              <span class="gd-status" [class.is-no]="row.HasGrade !== 'כן'">{{ row.HasGrade }}</span>
+            </td>
+          </ng-container>
+          <ng-container matColumnDef="gradeWhen">
+            <th mat-header-cell *matHeaderCellDef mat-sort-header>מועד הערכה</th>
+            <td mat-cell *matCellDef="let row" class="gd-num">{{ formatWhen(row.GradeDate, row.GradeTime) }}</td>
+          </ng-container>
+          <ng-container matColumnDef="hours">
+            <th mat-header-cell *matHeaderCellDef mat-sort-header>שעות מקבלה</th>
+            <td mat-cell *matCellDef="let row" class="gd-num" [class.is-late]="row.HoursToGrade != null && row.HoursToGrade > 24">
+              {{ formatHours(row.HoursToGrade) }}
+            </td>
+          </ng-container>
+          <ng-container matColumnDef="grade">
+            <th mat-header-cell *matHeaderCellDef mat-sort-header>ציון</th>
+            <td mat-cell *matCellDef="let row" class="gd-num">{{ formatGrade(row.Grade) }}</td>
+          </ng-container>
+          <ng-container matColumnDef="desc">
+            <th mat-header-cell *matHeaderCellDef mat-sort-header>ממצאים</th>
+            <td mat-cell *matCellDef="let row">
+              <ng-container *ngIf="findings(row).length; else noFindings">
+                <span class="gd-pill" *ngFor="let finding of findings(row).slice(0, 3)">{{ finding }}</span>
+                <span class="gd-pill gd-pill--more" *ngIf="findings(row).length > 3" [matTooltip]="findings(row).slice(3).join(' · ')">+{{ findings(row).length - 3 }}</span>
+              </ng-container>
+              <ng-template #noFindings><span class="gd-muted">—</span></ng-template>
+            </td>
+          </ng-container>
+
+          <tr mat-header-row *matHeaderRowDef="displayedColumns"></tr>
+          <tr mat-row *matRowDef="let row; columns: displayedColumns"></tr>
+        </table>
+      </div>
+      <mat-paginator [pageSize]="25" [pageSizeOptions]="[10, 25, 50]"></mat-paginator>
+    </section>
+  </ng-container>
+</div>
