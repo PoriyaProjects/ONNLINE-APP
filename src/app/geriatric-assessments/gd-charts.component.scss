@@ -1,0 +1,43 @@
+:host {
+  display: block;
+}
+
+.gd-charts {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px;
+}
+
+.gd-card {
+  position: relative;
+  min-width: 0;
+  padding: 16px 16px 12px;
+  background: var(--gd-surface);
+  border: 1px solid var(--gd-border);
+  border-radius: 18px;
+  box-shadow: var(--gd-shadow);
+}
+
+.gd-card header h2 {
+  margin: 0;
+  font-size: 18px;
+  font-weight: 700;
+  color: var(--gd-ink);
+}
+
+.gd-card header p {
+  margin: 4px 0 12px;
+  color: var(--gd-muted);
+  font-size: 13px;
+}
+
+.gd-chart {
+  position: relative;
+  height: 320px;
+}
+
+@media (max-width: 960px) {
+  .gd-charts {
+    grid-template-columns: 1fr;
+  }
+}

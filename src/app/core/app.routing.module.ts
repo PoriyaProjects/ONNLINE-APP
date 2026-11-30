@@ -495,6 +495,14 @@ const routes: Routes = [
     loadChildren: () =>
       import("../form29/form29.module").then((m) => m.Form29Module),
   },
+  {
+    path: "geriatric-assessments",
+    loadChildren: () =>
+      import("../geriatric-assessments/geriatric-assessments.module").then(
+        (m) => m.GeriatricAssessmentsModule
+      ),
+  },
+
   { path: "permissions-report", component: PermissionsReportComponent },
 ];
 

@@ -1,0 +1,41 @@
+<div class="gd-charts" #host>
+  <article class="gd-card">
+    <header>
+      <h2>מגמה חודשית</h2>
+      <p>אשפוזים זכאים מול הערכות שהושלמו</p>
+    </header>
+    <div class="gd-chart">
+      <canvas #monthly aria-hidden="true"></canvas>
+    </div>
+  </article>
+
+  <article class="gd-card">
+    <header>
+      <h2>פילוח לפי מחלקה</h2>
+      <p>נפח הערכות, ממוין יורד. הפירוט כולל שיעור ביצוע וחיוביים</p>
+    </header>
+    <div class="gd-chart" [style.height.px]="deptHeight">
+      <canvas #dept aria-hidden="true"></canvas>
+    </div>
+  </article>
+
+  <article class="gd-card">
+    <header>
+      <h2>התפלגות ציונים</h2>
+      <p>תדירות הציון המספרי</p>
+    </header>
+    <div class="gd-chart">
+      <canvas #grades aria-hidden="true"></canvas>
+    </div>
+  </article>
+
+  <article class="gd-card">
+    <header>
+      <h2>ממצאים שכיחים</h2>
+      <p>עשרת הממצאים המובילים מתוך שדה הממצאים</p>
+    </header>
+    <div class="gd-chart" [style.height.px]="findingsHeight">
+      <canvas #findings aria-hidden="true"></canvas>
+    </div>
+  </article>
+</div>
