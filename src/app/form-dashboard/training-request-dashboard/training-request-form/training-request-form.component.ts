@@ -404,6 +404,7 @@ export class TrainingRequestFormComponent implements OnInit {
           Address: new FormControl(Training_Request_Forms_A?.Address, Validators.required),
           Education: new FormControl(Training_Request_Forms_A?.Education, Validators.required),
           Phone_Number: new FormControl(Training_Request_Forms_A?.Phone_Number, [Validators.required, Validators.pattern(/^\d+$/)]),
+          FunctionDescription: new FormControl(Training_Request_Forms_A?.FunctionDescription, null),
         });
         this.Training_Request_Forms_B = this.fb.group({
           Request_Name: new FormControl(Training_Request_Forms_B?.Request_Name, Validators.required),
@@ -1154,9 +1155,10 @@ export class TrainingRequestFormComponent implements OnInit {
           this.Training_Request_Forms_G.controls['Work_Start_Date'].setValue(patient.StartWorkDate);
           this.Training_Request_Forms_G.controls['Standart_Job_Type'].setValue(patient.StandartJobType);
           this.Training_Request_Forms_G.controls['Work_Place'].setValue(patient.WorkPlaceDescription.trim());
-          this.Training_Request_Forms_G.controls['Sector'].setValue(patient.FunctionDescription);
+          this.Training_Request_Forms_G.controls['Sector'].setValue(patient.EmployeeSektorBlossomDescription);
           this.Training_Request_Forms_G.controls['Department'].setValue(patient.DepartnentDescripton);
           this.Training_Request_Forms_G.controls['Standart_Level'].setValue(patient.RankDescription);
+          this.Training_Request_Forms_A.controls['FunctionDescription'].setValue(patient.FunctionDescription);
           this.Supervisor_Name1.setValue(this.employees.filter(t => t.id === patient.ManagerID1?.id)[0]);
           this.Supervisor_Name2.setValue(this.employees.filter(t => t.id === patient.ManagerID2?.id)[0]);
           this.Supervisor_Name3.setValue(this.employees.filter(t => t.id === patient.ManagerID3?.id)[0]);

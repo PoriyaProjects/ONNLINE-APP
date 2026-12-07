@@ -6,11 +6,13 @@
     </div>
   </div>
   <div class="dialog-actions">
-    <button mat-raised-button color="warn" type="button" class="closeBtn" (click)="onClose()" [disabled]="isFinalSubmitInProgress">
+    <button mat-raised-button color="warn" type="button" class="closeBtn" (click)="onClose()"
+      [disabled]="isFinalSubmitInProgress">
       X
     </button>
     <h3><u>{{Training_Request_Forms_A?.get('First_Name')?.value}}
-        {{Training_Request_Forms_A?.get('Family_Name')?.value}}</u></h3>
+        {{Training_Request_Forms_A?.get('Family_Name')?.value}} -
+        {{Training_Request_Forms_A?.get('FunctionDescription')?.value}}</u></h3>
   </div>
   <mat-horizontal-stepper #stepper *ngIf="Training_Request_Forms_A != undefined">
     <mat-step [stepControl]="Training_Request_Forms_A" errorMessage="שכחת שדות חובה.">
@@ -205,6 +207,7 @@
                     <mat-option value="תואר שני"> תואר שני </mat-option>
                     <mat-option value="תואר שלישי"> תואר שלישי </mat-option>
                     <mat-option value="על בסיסי"> על בסיסי </mat-option>
+                    <mat-option value="סמינר עמותות"> סמינר עמותות </mat-option>
                     <mat-option value="אחר"> אחר </mat-option>
                   </mat-select>
                   <mat-error
@@ -716,8 +719,7 @@
             <div class="section"
               *ngIf="Training_Request_Forms_G?.get('Work_Place').value == 'תאגיד הבריאות' || (dorit_note_answer && (['dnudelman', 'lnachmani', 'adahabre','ttsrefati','ssabach'].includes(user_name)))">
               <mat-label><b>הערת התאגיד לועדת הדרכה</b></mat-label>
-              <p
-                *ngIf="['adahabre', 'ttsrefati', 'ssabach', 'lnachmani', 'dnudelman'].includes(user_name)">
+              <p *ngIf="['adahabre', 'ttsrefati', 'ssabach', 'lnachmani', 'dnudelman'].includes(user_name)">
                 {{
                 Training_Request_Forms_D.get('Training_Fund_Answer_To_Descision').value }}
               </p>
