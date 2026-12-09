@@ -64,9 +64,9 @@ import { formatDay, formatStamp, statusClass, statusLabel } from '../../utils/dp
       margin-bottom: 0;
     }
     .dp-card--compact h2 { margin: 0 0 2px; font-size: 15px; }
-    .dp-card--compact p { margin: 0; font-size: 13px; line-height: 1.35; }
-    .dp-card--compact .dp-meta { margin-top: 4px; }
-    .dp-card--compact .dp-actions { margin-top: auto; padding-top: 8px; }
+    .dp-card--compact p { margin: 0; padding: 6px 0; font-size: 13px; line-height: 1.35; }
+    .dp-card--compact .dp-meta { margin-top: 0; padding: 6px 0; border-top: 1px solid #e2e8f0; }
+    .dp-card--compact .dp-actions { margin-top: auto; padding-top: 8px; border-top: 1px solid #e2e8f0; }
     .dp-card--compact .dp-btn { min-height: 28px; padding: 0 10px; font-size: 12px; }
     .dp-card--compact .dp-sign {
       min-height: 26px;
@@ -258,6 +258,10 @@ export class DpEmployeeComponent implements OnInit {
 
   activeProfiles(): DpProfile[] {
     return ((this.detail && this.detail.profiles) || []).filter((row) => row.doctorActive || row.isActive);
+  }
+
+  approvedProfiles(): DpProfile[] {
+    return ((this.detail && this.detail.profiles) || []).filter((row) => this.isProfileApproved(row));
   }
 
   isProfilePending(row: DpProfile): boolean {

@@ -139,16 +139,22 @@ export class DpApprovalsComponent implements OnInit {
   }
 
   writeExcel(rows: DpPermission[]): void {
-    const data = (rows || []).map((row) => ({
-      עובד: row.employeeName,
-      'מספר עובד': row.employeeId,
-      'מזהה פרופיל': row.profileId,
-      'קבוצת הרשאות': row.doctorAuthorizationGroupDesc || row.profileName,
-      מחלקה: row.departmentName,
-      הרשאה: row.permissionName || row.name,
-      'ממתין ל': row.waitingFor,
-      'ימי המתנה': row.rowInsertDateTime ? this.wait(row.rowInsertDateTime) : '',
-    }));
+    const seen: { [key: string]: boolean } = {};
+    const data = [];
+    (rows || []).forEach((row) => {
+      const key = String(row.employeeId || row.employeeName || '');
+      if (!key || seen[key]) {
+        return;
+      }
+      seen[key] = true;
+      data.push({
+        עובד: row.employeeName,
+        'מספר עובד': row.employeeId,
+        מחלקה: row.departmentName,
+        'ממתין ל': row.waitingFor,
+        'ימי המתנה': row.rowInsertDateTime ? this.wait(row.rowInsertDateTime) : '',
+      });
+    });
     const sheet = XLSX.utils.json_to_sheet(data.length ? data : [{ עובד: '' }]);
     const book = XLSX.utils.book_new();
     XLSX.utils.book_append_sheet(book, sheet, 'ממתינים');
@@ -158,6 +164,70 @@ export class DpApprovalsComponent implements OnInit {
 
   signKey(row: DpPermission, slot: string): string {
     return slot + ':' + row.employeeId + ':' + row.profileId;
+  }
+
+  groupedRows(): any[] {
+    const order: string[] = [];
+    const map: { [id: string]: any } = {};
+    (this.rows || []).forEach((row) => {
+      const id = String(row.employeeId || '');
+      if (!map[id]) {
+        map[id] = {
+          employeeId: row.employeeId,
+          employeeName: row.employeeName,
+          departmentName: row.departmentName,
+          waitingFor: '',
+          rowInsertDateTime: row.rowInsertDateTime,
+          rows: [],
+        };
+        order.push(id);
+      }
+      const group = map[id];
+      group.rows.push(row);
+      group.waitingFor = this.mergeWaiting(group.waitingFor, row.waitingFor);
+      if (row.rowInsertDateTime && (!group.rowInsertDateTime || this.wait(row.rowInsertDateTime) > this.wait(group.rowInsertDateTime))) {
+        group.rowInsertDateTime = row.rowInsertDateTime;
+      }
+    });
+    return order.map((id) => map[id]);
+  }
+
+  mergeWaiting(current: string, next: string): string {
+    const seen: { [text: string]: boolean } = {};
+    const parts: string[] = [];
+    ((current || '') + ',' + (next || '')).split(',').forEach((part) => {
+      const text = part.trim();
+      if (text && !seen[text]) {
+        seen[text] = true;
+        parts.push(text);
+      }
+    });
+    return parts.join(', ');
+  }
+
+  groupRows(group: { rows: DpPermission[] }, slot: string): DpPermission[] {
+    return ((group && group.rows) || []).filter((row) => slot === 'direct' ? row.canSignDirect : row.canSignHead);
+  }
+
+  canSignGroup(group: { rows: DpPermission[] }, slot: string): boolean {
+    return this.groupRows(group, slot).length > 0;
+  }
+
+  isGroupChecked(group: { rows: DpPermission[] }, slot: string): boolean {
+    const rows = this.groupRows(group, slot);
+    return rows.length > 0 && rows.every((row) => this.isChecked(row, slot));
+  }
+
+  onGroupCheck(group: { rows: DpPermission[] }, slot: string, event: Event): void {
+    const input = event.target as HTMLInputElement;
+    this.groupRows(group, slot).forEach((row) => {
+      const key = this.signKey(row, slot);
+      if (input.checked) {
+        this.selected[key] = true;
+      } else {
+        delete this.selected[key];
+      }
+    });
   }
 
   isChecked(row: DpPermission, slot: string): boolean {
@@ -175,16 +245,6 @@ export class DpApprovalsComponent implements OnInit {
 
   selectedCount(): number {
     return Object.keys(this.selected).length;
-  }
-
-  onCheck(row: DpPermission, slot: string, event: Event): void {
-    const input = event.target as HTMLInputElement;
-    const key = this.signKey(row, slot);
-    if (input.checked) {
-      this.selected[key] = true;
-    } else {
-      delete this.selected[key];
-    }
   }
 
   onAll(slot: string, event: Event): void {

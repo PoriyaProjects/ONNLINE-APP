@@ -79,7 +79,7 @@
       <table class="dp-table">
         <thead>
           <tr>
-            <th>מחלקה</th><th>עובדים</th><th>עובדים פעילים</th><th>ממתינים לחתימה</th><th>לא פעילים</th>
+            <th>מחלקה</th><th>עובדים</th><th>עובדים פעילים</th><th>ללא אישור מנהל ישיר</th><th>לא פעילים</th>
           </tr>
         </thead>
         <tbody>
@@ -99,7 +99,7 @@
         <div class="dp-actions">
           <button class="dp-count" type="button" (click)="gap(row, 'activeEmployees')">עובדים {{ row.employees }}</button>
           <button class="dp-count" type="button" (click)="gap(row, 'active')">עובדים פעילים {{ row.active }}</button>
-          <button class="dp-count" type="button" (click)="gap(row, 'pending')">ממתינים {{ row.pending }}</button>
+          <button class="dp-count" type="button" (click)="gap(row, 'pending')">ללא אישור מנהל ישיר {{ row.pending }}</button>
           <button class="dp-count" type="button" (click)="gap(row, 'inactive')">לא פעילים {{ row.inactive || row.expired }}</button>
         </div>
       </article>

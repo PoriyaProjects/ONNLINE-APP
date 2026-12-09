@@ -241,8 +241,8 @@ export interface DpTemplate {
 
 export interface DpKpis {
   activeEmployees: number;
-  noDirectManager: number;
-  noDepartment: number;
+  noDirectApproval: number;
+  noHeadApproval: number;
   departmentCount: number;
   activePermissions: number;
   pendingApprovals: number;
