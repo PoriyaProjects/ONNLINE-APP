@@ -87,8 +87,8 @@ export class DpDashboardComponent implements OnInit {
   stamp = formatStamp;
   readonly cards = [
     { key: 'activeEmployees', label: 'עובדים עם פרופיל פעיל', field: 'activeEmployees', icon: 'person', tone: 'slate', link: true },
-    { key: 'noDirectManager', label: 'עובדים ללא מנהל ישיר', field: 'noDirectManager', icon: 'person_outline', tone: 'wait', link: false },
-    { key: 'noDepartment', label: 'עובדים ללא מחלקה', field: 'noDepartment', icon: 'domain', tone: 'bad', link: false },
+    { key: 'noDirectApproval', label: 'עובדים ללא אישור מנהל ישיר', field: 'noDirectApproval', icon: 'person_outline', tone: 'wait', link: false },
+    { key: 'noHeadApproval', label: 'עובדים ללא אישור מנהל עקיף', field: 'noHeadApproval', icon: 'supervisor_account', tone: 'bad', link: false },
     { key: 'departments', label: 'מחלקות', field: 'departmentCount', icon: 'account_balance', tone: 'ok', link: false },
   ];
   readonly metrics = [
@@ -220,7 +220,7 @@ export class DpDashboardComponent implements OnInit {
     if (!kpis) {
       return false;
     }
-    return !kpis.activeEmployees && !kpis.noDirectManager && !kpis.noDepartment && !kpis.departmentCount;
+    return !kpis.activeEmployees && !kpis.noDirectApproval && !kpis.noHeadApproval && !kpis.departmentCount;
   }
 
   page(delta: number): void {

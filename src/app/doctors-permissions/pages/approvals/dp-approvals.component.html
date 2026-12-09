@@ -59,10 +59,7 @@
       <thead>
         <tr>
           <th>עובד</th>
-          <th>פרופיל</th>
-          <th>קבוצת הרשאות</th>
           <th>מחלקה</th>
-          <th>הרשאה</th>
           <th>ממתין ל</th>
           <th>ימי המתנה</th>
           <th>
@@ -76,31 +73,26 @@
         </tr>
       </thead>
       <tbody>
-        <tr *ngFor="let row of rows">
+        <tr *ngFor="let row of groupedRows()">
           <td><a class="dp-link" [routerLink]="['/doctors-permissions/employee', row.employeeId]">{{ row.employeeName }}</a></td>
-          <td>{{ row.profileId }}</td>
-          <td>{{ row.doctorAuthorizationGroupDesc || row.profileName }}</td>
           <td>{{ row.departmentName || '—' }}</td>
-          <td>{{ row.permissionName || row.name || '—' }}</td>
           <td>{{ row.waitingFor || '—' }}</td>
           <td>{{ row.rowInsertDateTime ? wait(row.rowInsertDateTime) : '—' }}</td>
-          <td><input type="checkbox" [checked]="isChecked(row, 'direct')" [disabled]="signing || !row.canSignDirect" (change)="onCheck(row, 'direct', $event)" /></td>
-          <td><input type="checkbox" [checked]="isChecked(row, 'head')" [disabled]="signing || !row.canSignHead" (change)="onCheck(row, 'head', $event)" /></td>
+          <td><input type="checkbox" [checked]="isGroupChecked(row, 'direct')" [disabled]="signing || !canSignGroup(row, 'direct')" (change)="onGroupCheck(row, 'direct', $event)" /></td>
+          <td><input type="checkbox" [checked]="isGroupChecked(row, 'head')" [disabled]="signing || !canSignGroup(row, 'head')" (change)="onGroupCheck(row, 'head', $event)" /></td>
         </tr>
       </tbody>
     </table>
   </div>
 
   <div class="dp-cards" *ngIf="!loading && rows.length">
-    <article class="dp-card" *ngFor="let row of rows">
+    <article class="dp-card" *ngFor="let row of groupedRows()">
       <h2><a class="dp-link" [routerLink]="['/doctors-permissions/employee', row.employeeId]">{{ row.employeeName }}</a></h2>
-      <p>פרופיל {{ row.profileId }} · {{ row.doctorAuthorizationGroupDesc || row.profileName }}</p>
       <p>מחלקה: {{ row.departmentName || '—' }}</p>
-      <p>הרשאה: {{ row.permissionName || row.name || '—' }}</p>
       <p>ממתין ל: {{ row.waitingFor || '—' }}<span *ngIf="row.rowInsertDateTime"> · {{ wait(row.rowInsertDateTime) }} ימים</span></p>
       <div class="dp-actions">
-        <label><input type="checkbox" [checked]="isChecked(row, 'direct')" [disabled]="signing || !row.canSignDirect" (change)="onCheck(row, 'direct', $event)" /> מנהל ישיר</label>
-        <label><input type="checkbox" [checked]="isChecked(row, 'head')" [disabled]="signing || !row.canSignHead" (change)="onCheck(row, 'head', $event)" /> מנהל עקיף</label>
+        <label><input type="checkbox" [checked]="isGroupChecked(row, 'direct')" [disabled]="signing || !canSignGroup(row, 'direct')" (change)="onGroupCheck(row, 'direct', $event)" /> מנהל ישיר</label>
+        <label><input type="checkbox" [checked]="isGroupChecked(row, 'head')" [disabled]="signing || !canSignGroup(row, 'head')" (change)="onGroupCheck(row, 'head', $event)" /> מנהל עקיף</label>
       </div>
     </article>
   </div>
