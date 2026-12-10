@@ -56,7 +56,7 @@ import { DoctorPermissionsService } from '../../services/doctor-permissions.serv
       align-items: center;
       gap: 12px;
       padding: 12px 20px;
-      border-top: 1px solid #e6eaf2;
+      border-top: 1px solid #e2e8f0;
     }
     @media (max-width: 640px) {
       .dp-catalog-dialog__grid { grid-template-columns: 1fr; }

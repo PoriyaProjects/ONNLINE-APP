@@ -12,8 +12,8 @@ import { formatDay, formatStamp, statusClass, statusLabel } from '../../utils/dp
     button.dp-count {
       appearance: none;
       border: 0;
-      background: #eef2ff;
-      color: #312e81;
+      background: #ecfeff;
+      color: #0e7490;
       min-width: 40px;
       height: 32px;
       padding: 0 12px;
@@ -23,7 +23,7 @@ import { formatDay, formatStamp, statusClass, statusLabel } from '../../utils/dp
       line-height: 32px;
       cursor: pointer;
     }
-    button.dp-count:hover { background: #e0e7ff; }
+    button.dp-count:hover { background: #e0f2fe; }
     .dp-kpi {
       display: flex;
       flex-direction: column;
@@ -59,8 +59,8 @@ import { formatDay, formatStamp, statusClass, statusLabel } from '../../utils/dp
     .dp-kpi.dp-kpi--slate .material-icons { background: rgba(100, 116, 139, 0.14); color: #475569; }
     button.dp-kpi.dp-kpi--active {
       outline: none;
-      border-color: #3f51b5;
-      box-shadow: 0 0 0 2px rgba(63, 81, 181, 0.25);
+      border-color: #0077b6;
+      box-shadow: 0 0 0 2px rgba(0, 119, 182, 0.25);
     }
     .dp-kpi strong { font-size: 28px; line-height: 1.1; }
     .dp-kpi span { color: #64748b; font-size: 13px; }
