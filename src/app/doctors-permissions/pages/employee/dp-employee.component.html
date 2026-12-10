@@ -1,5 +1,4 @@
-<section class="dp-page" dir="rtl">
-  <button class="dp-btn dp-btn--quiet" type="button" (click)="back()">חזרה לחיפוש</button>
+<section class="dp-page dp-emp-page" dir="rtl">
   <div class="dp-skel" *ngIf="loading"></div>
   <div class="dp-error" *ngIf="error">
     {{ error }}
@@ -7,31 +6,95 @@
   </div>
 
   <ng-container *ngIf="detail">
-    <header class="dp-head">
-      <div>
-        <h1><span class="dp-avatar">{{ initials() }}</span> {{ detail.employee.title }} {{ detail.employee.firstName }} {{ detail.employee.lastName }}</h1>
-        <p>
-          מספר עובד: {{ detail.employee.employeeId }}
-          · מחלקה: {{ detail.employee.departmentName || 'ללא מחלקה' }}
-          · תפקיד: {{ detail.employee.functionName || 'ללא תפקיד' }}
-          · משרה: {{ detail.employee.jobTitleName || 'ללא משרה' }}
-          · {{ activeProfiles().length }} פרופילים פעילים
-        </p>
-        <p *ngIf="detail.employee.manager1Name">מנהל ישיר: {{ detail.employee.manager1Name }}</p>
-        <p *ngIf="detail.employee.manager2Name">מנהל עקיף: {{ detail.employee.manager2Name }}</p>
+    <!-- Unified Hero Profile Card -->
+    <header class="dp-emp-hero">
+      <div class="dp-emp-hero__top">
+        <button class="dp-emp-back" type="button" (click)="back()">
+          <span class="dp-emp-back__arrow">→</span>
+          <span>חזרה לחיפוש</span>
+        </button>
       </div>
-      <div class="dp-actions">
-        <button class="dp-btn dp-btn--quiet" type="button" [disabled]="pdfBusy" (click)="exportPdf()">ייצוא PDF</button>
-        <button class="dp-btn" *ngIf="detail.canManage" type="button" (click)="openAssign()">שיוך פרופיל</button>
+
+      <div class="dp-emp-hero__body">
+        <div class="dp-emp-identity">
+          <div class="dp-emp-avatar">{{ initials() }}</div>
+          <div class="dp-emp-identity__info">
+            <h1 class="dp-emp-name">
+              {{ detail.employee.title }} {{ detail.employee.firstName }} {{ detail.employee.lastName }}
+            </h1>
+
+            <div class="dp-emp-pills">
+              <span class="dp-emp-pill">מספר עובד: <strong>{{ detail.employee.employeeId }}</strong></span>
+              <span class="dp-emp-pill">מחלקה: <strong>{{ detail.employee.departmentName || 'ללא מחלקה' }}</strong></span>
+              <span class="dp-emp-pill">תפקיד: <strong>{{ detail.employee.functionName || 'ללא תפקיד' }}</strong></span>
+              <span class="dp-emp-pill">משרה: <strong>{{ detail.employee.jobTitleName || 'ללא משרה' }}</strong></span>
+              <span class="dp-emp-pill dp-emp-pill--accent">
+                <span class="dp-emp-pill__dot">✓</span>
+                {{ activeProfiles().length }} פרופילים פעילים
+              </span>
+            </div>
+
+            <div class="dp-emp-managers" *ngIf="detail.employee.manager1Name || detail.employee.manager2Name">
+              <span class="dp-emp-manager" *ngIf="detail.employee.manager1Name">
+                מנהל ישיר: <strong>{{ detail.employee.manager1Name }}</strong>
+              </span>
+              <span class="dp-emp-manager-sep" *ngIf="detail.employee.manager1Name && detail.employee.manager2Name">|</span>
+              <span class="dp-emp-manager" *ngIf="detail.employee.manager2Name">
+                מנהל עקיף: <strong>{{ detail.employee.manager2Name }}</strong>
+              </span>
+            </div>
+          </div>
+        </div>
+
+        <div class="dp-emp-hero__actions">
+          <button class="dp-emp-btn dp-emp-btn--outline" type="button" [disabled]="pdfBusy" (click)="exportPdf()">
+            <span>ייצוא PDF</span>
+          </button>
+          <button class="dp-emp-btn dp-emp-btn--primary" *ngIf="detail.canManage" type="button" (click)="openAssign()">
+            <span>+ שיוך פרופיל</span>
+          </button>
+        </div>
       </div>
     </header>
 
-    <div class="dp-tabs">
-      <button type="button" [class.active]="tab === 'profiles'" (click)="tab = 'profiles'">פרופילים ({{ profilesForActivity().length }})</button>
-      <button type="button" [class.active]="tab === 'history'" (click)="openHistory()">היסטוריה</button>
-      <button type="button" [class.active]="tab === 'notes'" (click)="openNotes()">הרשאות נוספות<span *ngIf="notesLoaded"> ({{ notes.length }})</span></button>
+    <!-- Unified Tabs + Inline Filters Toolbar -->
+    <div class="dp-emp-toolbar">
+      <div class="dp-emp-tabs" role="tablist">
+        <button type="button" role="tab" [class.active]="tab === 'profiles'" (click)="tab = 'profiles'">
+          פרופילים ({{ profilesForActivity().length }})
+        </button>
+        <button type="button" role="tab" [class.active]="tab === 'history'" (click)="openHistory()">
+          היסטוריה
+        </button>
+        <button type="button" role="tab" [class.active]="tab === 'notes'" (click)="openNotes()">
+          הרשאות נוספות<span *ngIf="notesLoaded"> ({{ notes.length }})</span>
+        </button>
+      </div>
+
+      <div class="dp-emp-toolbar__controls" *ngIf="tab === 'profiles'">
+        <div class="dp-emp-filter-pills">
+          <button
+            class="dp-emp-filter-pill"
+            type="button"
+            *ngFor="let item of profileFilters"
+            [class.active]="profileFilter === item.key"
+            (click)="profileFilter = item.key">
+            {{ item.label }}
+          </button>
+        </div>
+
+        <span class="dp-emp-toolbar__divider"></span>
+
+        <label class="dp-emp-select-wrap" for="dp-employee-activity">
+          <span class="dp-emp-select-label">פעילות:</span>
+          <select id="dp-employee-activity" class="dp-emp-select" [(ngModel)]="activity">
+            <option *ngFor="let item of activities" [value]="item.key">{{ item.label }}</option>
+          </select>
+        </label>
+      </div>
     </div>
 
+    <!-- Assign Profile Modal (Preserved) -->
     <div class="dp-modal" *ngIf="showAssign">
       <div class="dp-modal__card">
         <h2>שיוך פרופיל לעובד</h2>
@@ -66,12 +129,13 @@
           </div>
         </div>
         <div class="dp-actions">
-          <button class="dp-btn" type="button" [disabled]="saving" (click)="assign()">שיוך</button>
-          <button class="dp-btn dp-btn--quiet" type="button" (click)="closeAssign()">ביטול</button>
+          <button class="dp-emp-btn dp-emp-btn--primary" type="button" [disabled]="saving" (click)="assign()">שיוך</button>
+          <button class="dp-emp-btn dp-emp-btn--outline" type="button" (click)="closeAssign()">ביטול</button>
         </div>
       </div>
     </div>
 
+    <!-- Hidden PDF Export Folio (Preserved) -->
     <div class="dp-folio" #folio>
       <header class="dp-folio__head dp-folio__block">
         <p class="dp-folio__kicker">תיק הרשאות רופא</p>
@@ -95,7 +159,7 @@
         </div>
       </article>
       <section class="dp-folio__notes">
-        <h2 class="dp-folio__block" data-keep="1">הערות</h2>
+        <h2 class="dp-folio__block" data-keep="1">הרשאות נוספות</h2>
         <p class="dp-folio__empty dp-folio__block" *ngIf="!notes.length && !draftNote()">אין הערות.</p>
         <article class="dp-folio__note dp-folio__block" *ngFor="let note of notes">
           <p>{{ note.noteText }}</p>
@@ -108,49 +172,92 @@
       </section>
     </div>
 
+    <!-- Tab 1: Profiles 4-Column Grid -->
     <div *ngIf="tab === 'profiles'">
-      <div class="dp-field">
-        <label for="dp-employee-activity">פעילות</label>
-        <select id="dp-employee-activity" [(ngModel)]="activity">
-          <option *ngFor="let item of activities" [value]="item.key">{{ item.label }}</option>
-        </select>
-      </div>
-      <div class="dp-actions">
-        <button class="dp-btn dp-btn--quiet" type="button" *ngFor="let item of profileFilters"
-          [class.active]="profileFilter === item.key" (click)="profileFilter = item.key">{{ item.label }}</button>
-      </div>
-      <div class="dp-empty" *ngIf="!profilesForActivity().length">אין שיוכי פרופיל להצגה.</div>
-      <div class="dp-empty" *ngIf="profilesForActivity().length && !filteredEmployeeProfiles().length">אין פרופילים להצגה במסנן זה.</div>
-      <div class="dp-profile-grid" *ngIf="filteredEmployeeProfiles().length">
-      <article class="dp-card dp-card--link dp-card--compact" *ngFor="let row of filteredEmployeeProfiles()" (click)="openApproval(row)">
-        <p>הרשאות: {{ row.permissionName || row.profileName || '—' }}</p>
-        <div class="dp-meta" *ngIf="isProfileApproved(row) || isProfilePending(row)">
-          <span *ngIf="isProfileApproved(row)" class="dp-chip dp-chip--ok">מאושר</span>
-          <span *ngIf="isProfilePending(row)" class="dp-chip dp-chip--wait">ממתין לחתימה</span>
-        </div>
-        <div class="dp-actions">
-          <button class="dp-btn dp-sign" *ngIf="detail.isSelf && !row.doctorSignature && (row.doctorActive || row.isActive)" type="button" [disabled]="busyKey === 'doctor' + (row.profileId || row.id)" (click)="sign(row, 'doctor'); $event.stopPropagation()">חתימת רופא</button>
-          <button class="dp-btn dp-sign" *ngIf="row.canSignDirect && (row.doctorActive || row.isActive)" type="button" [disabled]="busyKey === 'direct' + (row.profileId || row.id)" (click)="sign(row, 'direct'); $event.stopPropagation()">חתימת מנהל ישיר</button>
-          <button class="dp-btn dp-sign" *ngIf="row.canSignHead && (row.doctorActive || row.isActive)" type="button" [disabled]="busyKey === 'head' + (row.profileId || row.id)" (click)="sign(row, 'head'); $event.stopPropagation()">חתימת מנהל עקיף</button>
-          <button class="dp-btn dp-btn--quiet" *ngIf="detail.canManage && (row.doctorActive || row.isActive)" type="button" [disabled]="busyKey === 'u' + row.profileId" (click)="unassign(row); $event.stopPropagation()">ביטול שיוך</button>
-        </div>
-      </article>
+      <div class="dp-emp-empty" *ngIf="!profilesForActivity().length">אין שיוכי פרופיל להצגה.</div>
+      <div class="dp-emp-empty" *ngIf="profilesForActivity().length && !filteredEmployeeProfiles().length">אין פרופילים להצגה במסנן זה.</div>
+
+      <div class="dp-emp-grid" *ngIf="filteredEmployeeProfiles().length">
+        <article
+          class="dp-emp-card"
+          *ngFor="let row of filteredEmployeeProfiles()"
+          [class.is-approved]="isProfileApproved(row)"
+          [class.is-pending]="isProfilePending(row)"
+          (click)="openApproval(row)">
+
+          <div class="dp-emp-card__body">
+            <h3 class="dp-emp-card__title">
+              הרשאות: {{ row.permissionName || row.profileName || '—' }}
+            </h3>
+
+            <div class="dp-emp-card__status" *ngIf="isProfileApproved(row) || isProfilePending(row)">
+              <span *ngIf="isProfileApproved(row)" class="dp-emp-badge dp-emp-badge--ok">מאושר</span>
+              <span *ngIf="isProfilePending(row)" class="dp-emp-badge dp-emp-badge--wait">ממתין לחתימה</span>
+            </div>
+
+            <div
+              class="dp-emp-card__signs"
+              *ngIf="(detail.isSelf && !row.doctorSignature && (row.doctorActive || row.isActive)) || (row.canSignDirect && (row.doctorActive || row.isActive)) || (row.canSignHead && (row.doctorActive || row.isActive))">
+              <button
+                class="dp-emp-sign-chip"
+                *ngIf="detail.isSelf && !row.doctorSignature && (row.doctorActive || row.isActive)"
+                type="button"
+                [disabled]="busyKey === 'doctor' + (row.profileId || row.id)"
+                (click)="sign(row, 'doctor'); $event.stopPropagation()">
+                חתימת רופא
+              </button>
+              <button
+                class="dp-emp-sign-chip"
+                *ngIf="row.canSignDirect && (row.doctorActive || row.isActive)"
+                type="button"
+                [disabled]="busyKey === 'direct' + (row.profileId || row.id)"
+                (click)="sign(row, 'direct'); $event.stopPropagation()">
+                חתימת מנהל ישיר
+              </button>
+              <button
+                class="dp-emp-sign-chip"
+                *ngIf="row.canSignHead && (row.doctorActive || row.isActive)"
+                type="button"
+                [disabled]="busyKey === 'head' + (row.profileId || row.id)"
+                (click)="sign(row, 'head'); $event.stopPropagation()">
+                חתימת מנהל עקיף
+              </button>
+            </div>
+          </div>
+
+          <div class="dp-emp-card__footer" *ngIf="detail.canManage && (row.doctorActive || row.isActive)">
+            <button
+              class="dp-emp-unassign"
+              type="button"
+              [disabled]="busyKey === 'u' + row.profileId"
+              (click)="unassign(row); $event.stopPropagation()">
+              ביטול שיוך
+            </button>
+          </div>
+        </article>
       </div>
     </div>
 
-    <div *ngIf="tab === 'history'">
-      <div class="dp-actions">
-        <button class="dp-btn dp-btn--quiet" type="button" *ngFor="let item of historyFilters" (click)="setHistoryCategory(item.key)">{{ item.label }}</button>
+    <!-- Tab 2: History -->
+    <div class="dp-emp-section" *ngIf="tab === 'history'">
+      <div class="dp-emp-panel">
+        <div class="dp-emp-filter-pills dp-emp-mb">
+          <button class="dp-emp-filter-pill" type="button" *ngFor="let item of historyFilters" (click)="setHistoryCategory(item.key)">
+            {{ item.label }}
+          </button>
+        </div>
+        <div class="dp-form">
+          <div class="dp-field"><label>מתאריך</label><input type="date" [(ngModel)]="historyFrom" /></div>
+          <div class="dp-field"><label>עד תאריך</label><input type="date" [(ngModel)]="historyTo" /></div>
+          <div class="dp-field"><label>חיפוש</label><input [(ngModel)]="historySearch" /></div>
+          <button class="dp-emp-btn dp-emp-btn--primary" type="button" (click)="historySkip = 0; loadHistory()">סינון</button>
+        </div>
       </div>
-      <div class="dp-form">
-        <div class="dp-field"><label>מתאריך</label><input type="date" [(ngModel)]="historyFrom" /></div>
-        <div class="dp-field"><label>עד תאריך</label><input type="date" [(ngModel)]="historyTo" /></div>
-        <div class="dp-field"><label>חיפוש</label><input [(ngModel)]="historySearch" /></div>
-        <button class="dp-btn" type="button" (click)="historySkip = 0; loadHistory()">סינון</button>
-      </div>
+
       <div class="dp-skel" *ngIf="historyLoading"></div>
       <div class="dp-error" *ngIf="historyError">{{ historyError }}</div>
-      <div class="dp-empty" *ngIf="historyLoaded && !history.length">אין אירועים להצגה.</div>
+      <div class="dp-emp-empty" *ngIf="historyLoaded && !history.length">אין אירועים להצגה.</div>
+
       <article class="dp-card" *ngFor="let row of history">
         <h2>{{ row.title }}</h2>
         <p>{{ stamp(row.occurredAt) }} · {{ row.actorName || '—' }}</p>
@@ -158,25 +265,33 @@
         <p *ngIf="row.permissionName">{{ row.permissionName }}</p>
         <p *ngIf="row.reason">{{ row.reason }}</p>
       </article>
+
       <div class="dp-pager" *ngIf="historyTotal > historyPageSize">
-        <button class="dp-btn dp-btn--quiet" type="button" (click)="historyPage(-historyPageSize)" [disabled]="historySkip === 0">הקודם</button>
+        <button class="dp-emp-btn dp-emp-btn--outline" type="button" (click)="historyPage(-historyPageSize)" [disabled]="historySkip === 0">הקודם</button>
         <span>{{ historySkip + 1 }}–{{ historySkip + history.length }} מתוך {{ historyTotal }}</span>
-        <button class="dp-btn dp-btn--quiet" type="button" (click)="historyPage(historyPageSize)" [disabled]="historySkip + historyPageSize >= historyTotal">הבא</button>
+        <button class="dp-emp-btn dp-emp-btn--outline" type="button" (click)="historyPage(historyPageSize)" [disabled]="historySkip + historyPageSize >= historyTotal">הבא</button>
       </div>
     </div>
 
-    <div *ngIf="tab === 'notes'">
+    <!-- Tab 3: Notes -->
+    <div class="dp-emp-section" *ngIf="tab === 'notes'">
       <div class="dp-skel" *ngIf="notesLoading"></div>
       <div class="dp-error" *ngIf="notesError">{{ notesError }}</div>
-      <div class="dp-field"><label>הערה</label><textarea [(ngModel)]="noteText"></textarea></div>
-      <p class="dp-error" *ngIf="noteError">{{ noteError }}</p>
-      <button class="dp-btn" type="button" [disabled]="noteBusy" (click)="saveNote()">שמירה</button>
+
+      <div class="dp-emp-panel">
+        <div class="dp-field"><label>הערה</label><textarea [(ngModel)]="noteText"></textarea></div>
+        <p class="dp-error" *ngIf="noteError">{{ noteError }}</p>
+        <div class="dp-gap">
+          <button class="dp-emp-btn dp-emp-btn--primary" type="button" [disabled]="noteBusy" (click)="saveNote()">שמירה</button>
+        </div>
+      </div>
+
       <article class="dp-card" *ngFor="let note of notes">
-        <p>{{ note.noteText }}</p>
+        <p class="dp-note">{{ note.noteText }}</p>
         <div class="dp-meta"><span>{{ note.createdByName }}</span><span>{{ stamp(note.createdAt) }}</span></div>
-        <div class="dp-actions" *ngIf="note.canEdit">
-          <button class="dp-btn dp-btn--quiet" type="button" (click)="editNote(note)">עריכה</button>
-          <button class="dp-btn dp-btn--quiet" type="button" (click)="removeNote(note)">הסרה</button>
+        <div class="dp-actions dp-gap" *ngIf="note.canEdit">
+          <button class="dp-emp-btn dp-emp-btn--outline" type="button" (click)="editNote(note)">עריכה</button>
+          <button class="dp-emp-unassign" type="button" (click)="removeNote(note)">הסרה</button>
         </div>
       </article>
     </div>

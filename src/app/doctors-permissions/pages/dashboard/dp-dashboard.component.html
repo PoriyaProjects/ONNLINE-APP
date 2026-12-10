@@ -111,7 +111,7 @@
     <a class="dp-link" [routerLink]="['/doctors-permissions/organizational-changes']" [queryParams]="{ needsReview: 1 }">{{ data.orgReviewCount }} שינויים ארגוניים לטיפול</a>
   </div>
 
-  <div class="dp-panel" *ngIf="data">
+  <!-- <div class="dp-panel" *ngIf="data">
     <h2>דורש טיפול</h2>
     <div class="dp-empty" *ngIf="!(data.attention && data.attention.length)">אין פריטים הדורשים טיפול</div>
     <article class="dp-person" *ngFor="let row of (data.attention || [])">
@@ -124,9 +124,9 @@
       </div>
       <span [class]="chip(row.status)">{{ label(row.status) }}</span>
     </article>
-  </div>
+  </div> -->
 
-  <div class="dp-panel" *ngIf="data">
+  <!-- <div class="dp-panel" *ngIf="data">
     <h2>רשימה</h2>
     <div class="dp-empty" *ngIf="!data.rows.rows.length">לא נמצאו הרשאות מתאימות</div>
     <div class="dp-table-wrap" *ngIf="data.rows.rows.length">
@@ -158,10 +158,10 @@
       <span>{{ skip + 1 }}–{{ skip + data.rows.rows.length }} מתוך {{ data.rows.total }}</span>
       <button class="dp-btn dp-btn--quiet" (click)="page(25)" [disabled]="skip + 25 >= data.rows.total">הבא</button>
     </div>
-  </div>
+  </div> -->
 
-  <div class="dp-panel" *ngIf="hr">
+  <!-- <div class="dp-panel" *ngIf="hr">
     <h2>שינויים ארגוניים</h2>
     <a class="dp-btn" routerLink="/doctors-permissions/organizational-changes">כל השינויים</a>
-  </div>
+  </div> -->
 </section>

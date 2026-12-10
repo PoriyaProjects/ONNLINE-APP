@@ -38,10 +38,10 @@ import { DoctorPermissionsService } from '../../services/doctor-permissions.serv
       cursor: pointer;
     }
     .dp-combo__list button:hover,
-    .dp-combo__list button.is-active { background: #eef2ff; }
-    .dp-combo__list button.is-selected { color: #3730a3; font-weight: 700; }
+    .dp-combo__list button.is-active { background: #ecfeff; }
+    .dp-combo__list button.is-selected { color: #0077b6; font-weight: 700; }
     .dp-combo__empty { padding: 8px 10px; color: #64748b; font-size: 13px; }
-    .dp-combo input:focus { outline: 2px solid #4f46e5; outline-offset: 1px; }
+    .dp-combo input:focus { outline: 2px solid #0284c7; outline-offset: 1px; }
   `],
 })
 export class DpSearchComponent implements OnInit {
