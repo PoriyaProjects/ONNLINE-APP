@@ -81,6 +81,8 @@ export class WagonComponent implements OnInit {
       case "jmassalha":
       case "olari":
       case "tk":
+      case "nperets":
+      case "adahabre":
       case "tklinger":
         this.displayedColumns = [
           "WagonName",

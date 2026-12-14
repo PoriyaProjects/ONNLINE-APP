@@ -15,6 +15,7 @@ export class WindowsUserActionsComponent implements OnInit {
   messageToUser: string = '';
   validationCode: number;
   loading: boolean;
+  unlockLoading: boolean;
   sendingBtn: boolean;
   pcLoggedInUsers: any[];
   
@@ -226,6 +227,39 @@ export class WindowsUserActionsComponent implements OnInit {
         error: () => {
           this.loading = false;
           this.messageToUser = 'שגיאה באיפוס הסיסמה. נסה שוב.';
+        }
+      });
+  }
+
+  unlockAndExtend(): void {
+    if (!this.username?.trim() || !this.validationfromwhatsapp?.trim()) {
+      this.messageToUser = 'נא למלא שם משתמש וקוד אימות.';
+      return;
+    }
+
+    this.unlockLoading = true;
+    this.http
+      .post(environment.url + "UnlockAndExtendWindowsAccount", {
+        ValidationCode: this.validationfromwhatsapp,
+        UserName: this.username
+      })
+      .subscribe({
+        next: (Response: any) => {
+          this.unlockLoading = false;
+          const msg = Response && Response['d'] !== undefined ? Response['d'] : '';
+          const unlocked =
+            typeof msg === 'string' &&
+            (msg.indexOf('שוחרר') >= 0 || msg.indexOf('הוארך') >= 0);
+
+          if (unlocked) {
+            this.showAlert(msg);
+          } else {
+            this.showAlert(msg || 'תקלה בשחרור החשבון.');
+          }
+        },
+        error: () => {
+          this.unlockLoading = false;
+          this.messageToUser = 'שגיאה בשחרור החשבון. נסה שוב.';
         }
       });
   }

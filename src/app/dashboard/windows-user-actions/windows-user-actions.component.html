@@ -198,15 +198,31 @@
           type="button"
           class="reset-btn"
           (click)="onSubmit('reset')"
-          [disabled]="!isPasswordValid || validationfromwhatsapp === '' || loading"
+          [disabled]="!isPasswordValid || validationfromwhatsapp === '' || loading || unlockLoading"
           *ngIf="validationfromwhatsapp !== '' && !loading">
           <mat-icon>restart_alt</mat-icon>
           איפוס סיסמה
         </button>
 
+        <button
+          mat-stroked-button
+          type="button"
+          class="unlock-btn"
+          (click)="unlockAndExtend()"
+          [disabled]="validationfromwhatsapp.length < 6 || loading || unlockLoading"
+          *ngIf="validationfromwhatsapp.length >= 6 && !unlockLoading">
+          <mat-icon>lock_open</mat-icon>
+          שחרור נעילה והארכת תוקף
+        </button>
+
         <div class="loading-box" *ngIf="loading">
           <mat-spinner diameter="24"></mat-spinner>
           <span>מאפסים את הסיסמה שלך, אנא המתן...</span>
+        </div>
+
+        <div class="loading-box" *ngIf="unlockLoading">
+          <mat-spinner diameter="24"></mat-spinner>
+          <span>משחררים את החשבון ומאריכים את התוקף, אנא המתן...</span>
         </div>
 
       </div>

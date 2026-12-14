@@ -472,8 +472,28 @@ $text-muted: #64748b;
   cursor: not-allowed;
 }
 
+.unlock-btn {
+  width: 100%;
+  height: 48px;
+  border-radius: 17px !important;
+  font-size: 15px;
+  font-weight: 900;
+  color: #047857 !important;
+  background: #ecfdf5 !important;
+  border: 1px solid #a7f3d0 !important;
+  transition: transform 0.2s ease, box-shadow 0.2s ease;
+}
+
+.unlock-btn:disabled {
+  background: #f8fafc !important;
+  border-color: #e2e8f0 !important;
+  color: #94a3b8 !important;
+  cursor: not-allowed;
+}
+
 .send-code-btn:hover:not(:disabled),
-.reset-btn:hover:not(:disabled) {
+.reset-btn:hover:not(:disabled),
+.unlock-btn:hover:not(:disabled) {
   transform: translateY(-2px);
 }
 
