@@ -33,6 +33,7 @@ export interface SessionRowVm {
   availBarClass: '' | 'few' | 'full';
   availabilityTone: 'ok' | 'warn' | 'danger' | 'info' | 'neutral' | 'done';
   registering: boolean;
+  sessionPassed: boolean;
 }
 
 @Component({
@@ -175,7 +176,12 @@ export class TrainingCourseDetailsPageComponent implements OnInit, OnDestroy {
   }
 
   openRegister(row: SessionRowVm): void {
-    if (this.registerInFlight || row.registering || !row.availability.canShowRegister) {
+    if (
+      this.registerInFlight ||
+      row.registering ||
+      row.sessionPassed ||
+      !row.availability.canShowRegister
+    ) {
       return;
     }
     const data: RegistrationConfirmDialogData = {
@@ -260,7 +266,22 @@ export class TrainingCourseDetailsPageComponent implements OnInit, OnDestroy {
       availBarClass: this.availBarClassFor(availability.kind),
       availabilityTone: this.toneForAvailability(availability.kind),
       registering: false,
+      sessionPassed: this.isSessionDatePassed(parseTrainingDate(session.SessionDate)),
     };
+  }
+
+  private isSessionDatePassed(sessionDate: Date | null): boolean {
+    if (!sessionDate || Number.isNaN(sessionDate.getTime())) {
+      return false;
+    }
+    const startOfToday = new Date();
+    startOfToday.setHours(0, 0, 0, 0);
+    const sessionDay = new Date(
+      sessionDate.getFullYear(),
+      sessionDate.getMonth(),
+      sessionDate.getDate()
+    );
+    return sessionDay.getTime() < startOfToday.getTime();
   }
 
   private availBarClassFor(kind: SessionAvailabilityView['kind']): '' | 'few' | 'full' {

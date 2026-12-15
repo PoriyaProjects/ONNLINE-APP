@@ -61,6 +61,16 @@ export class WhatsappDepartmentsDashboardComponent implements OnInit, OnDestroy 
   private readonly usersRefreshMs = 5000;
   private usersRequestInFlight = false;
 
+  showStats = false;
+  statsView: 'month' | 'year' = 'month';
+  statsRows: any[] = [];
+  statsLoading = false;
+  statsError = '';
+  private readonly hebrewMonths = [
+    '', 'ינואר', 'פברואר', 'מרץ', 'אפריל', 'מאי', 'יוני',
+    'יולי', 'אוגוסט', 'ספטמבר', 'אוקטובר', 'נובמבר', 'דצמבר'
+  ];
+
   constructor(
     private fb: FormBuilder,
     private router: Router,
@@ -98,6 +108,57 @@ export class WhatsappDepartmentsDashboardComponent implements OnInit, OnDestroy 
     this.currentContact = null;
     this.employee_service_action = undefined;
     this.clearUsersRefresh();
+  }
+
+  get statsCaption(): string {
+    const now = new Date();
+    if (this.statsView === 'year') {
+      return String(now.getFullYear());
+    }
+    return this.hebrewMonths[now.getMonth() + 1] + ' ' + now.getFullYear();
+  }
+
+  toggleStats(): void {
+    this.showStats = !this.showStats;
+    if (this.showStats) {
+      this.returnToHome();
+      this.statsView = 'month';
+      this.loadSessionStats();
+    }
+  }
+
+  setStatsView(view: 'month' | 'year'): void {
+    if (this.statsView === view) {
+      return;
+    }
+    this.statsView = view;
+    this.loadSessionStats();
+  }
+
+  loadSessionStats(): void {
+    this.statsLoading = true;
+    this.statsError = '';
+    this.http
+      .post(environment.url + 'GetDepartmentsWhatsAppSessionStats', {
+        view: this.statsView
+      })
+      .subscribe({
+        next: (response: any) => {
+          this.statsLoading = false;
+          const rows = response && response['d'] !== undefined ? response['d'] : response;
+          if (!Array.isArray(rows) || rows.length === 0) {
+            this.statsRows = [];
+            this.statsError = 'לא ניתן לטעון את נתוני השיחות.';
+            return;
+          }
+          this.statsRows = rows;
+        },
+        error: () => {
+          this.statsLoading = false;
+          this.statsRows = [];
+          this.statsError = 'לא ניתן לטעון את נתוני השיחות.';
+        }
+      });
   }
 
   private clearUsersRefresh(): void {
