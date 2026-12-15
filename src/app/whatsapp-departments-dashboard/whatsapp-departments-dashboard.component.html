@@ -6,10 +6,45 @@
                 <h1>וואטסאפ המרכז הרפואי</h1>
                 <p>שם משתמש: {{ user_name }}</p>
             </div>
+            <button type="button" class="wa-stats-toggle" (click)="toggleStats()" [attr.aria-pressed]="showStats">
+                {{ showStats ? 'חזרה' : 'סטטיסטיקה' }}
+            </button>
         </div>
     </header>
 
-    <section *ngIf="employee_service_action == undefined" class="wa-services">
+    <section class="wa-stats" *ngIf="showStats">
+        <div class="wa-stats__bar">
+            <div class="wa-stats__switch" role="group" aria-label="תצוגת תקופה">
+                <button type="button" [class.is-active]="statsView === 'month'" (click)="setStatsView('month')">חודש</button>
+                <button type="button" [class.is-active]="statsView === 'year'" (click)="setStatsView('year')">שנה</button>
+            </div>
+            <p class="wa-stats__caption">{{ statsCaption }}</p>
+        </div>
+        <p class="wa-stats__status" *ngIf="statsLoading">טוען נתונים...</p>
+        <p class="wa-stats__status wa-stats__status--error" *ngIf="!statsLoading && statsError">{{ statsError }}</p>
+        <div class="wa-stats__table-wrap" *ngIf="!statsLoading && !statsError">
+            <table class="wa-stats__table">
+                <thead>
+                    <tr>
+                        <th scope="col">{{ statsView === 'year' ? 'חודש' : 'תאריך' }}</th>
+                        <th scope="col">שיחות שנפתחו</th>
+                        <th scope="col">שיחות שנסגרו</th>
+                        <th scope="col">ממוצע עד סגירה (שעות)</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <tr *ngFor="let row of statsRows">
+                        <th scope="row">{{ row.PeriodLabel }}</th>
+                        <td>{{ row.Opened }}</td>
+                        <td>{{ row.Closed }}</td>
+                        <td>{{ row.AverageHours || '—' }}</td>
+                    </tr>
+                </tbody>
+            </table>
+        </div>
+    </section>
+
+    <section *ngIf="employee_service_action == undefined && !showStats" class="wa-services">
         <h2>בחר סוג שירות</h2>
         <p class="wa-services__hint">בחירה פותחת את תור השיחות של השירות</p>
         <div class="wa-tiles">
@@ -20,7 +55,7 @@
         </div>
     </section>
 
-    <section class="wa-shell" *ngIf="employee_service_action != undefined">
+    <section class="wa-shell" *ngIf="employee_service_action != undefined && !showStats">
         <mat-toolbar class="wa-topbar">
             <div class="wa-topbar__actions">
                 <button mat-icon-button type="button" class="wa-icon-btn" (click)="returnToHome()"

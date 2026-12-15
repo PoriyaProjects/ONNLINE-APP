@@ -25,7 +25,118 @@
 }
 
 .wa-page-head {
+  display: flex;
+  align-items: center;
+  justify-content: flex-start;
+  gap: 12px;
   padding: 10px 16px 0;
+}
+
+.wa-stats-toggle {
+  flex: 0 0 auto;
+  height: 36px;
+  margin-right: 8px;
+  padding: 0 14px;
+  border: 1px solid rgba(0, 128, 105, 0.35);
+  border-radius: 999px;
+  background: #ffffff;
+  color: var(--wa-teal-deep);
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.wa-stats-toggle:hover,
+.wa-stats-toggle[aria-pressed="true"] {
+  background: #e7f6f2;
+}
+
+.wa-stats-toggle:focus,
+.wa-stats__switch button:focus {
+  outline: 2px solid var(--wa-teal);
+  outline-offset: 2px;
+}
+
+.wa-stats {
+  flex: 1;
+  margin: 12px 16px 16px;
+  padding: 16px;
+  border-radius: 20px;
+  background: #ffffff;
+  border: 1px solid var(--wa-border);
+  box-shadow: var(--wa-shadow);
+  overflow: auto;
+}
+
+.wa-stats__bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 14px;
+}
+
+.wa-stats__switch {
+  display: flex;
+  gap: 8px;
+}
+
+.wa-stats__switch button {
+  height: 36px;
+  padding: 0 16px;
+  border: 1px solid var(--wa-border);
+  border-radius: 999px;
+  background: #f7fbfa;
+  color: var(--wa-ink);
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.wa-stats__switch button.is-active {
+  background: var(--wa-teal-deep);
+  border-color: var(--wa-teal-deep);
+  color: #ffffff;
+}
+
+.wa-stats__caption {
+  margin: 0;
+  color: var(--wa-muted);
+  font-weight: 700;
+}
+
+.wa-stats__status {
+  margin: 0;
+  color: var(--wa-muted);
+}
+
+.wa-stats__status--error {
+  color: var(--wa-late);
+}
+
+.wa-stats__table-wrap {
+  overflow: auto;
+}
+
+.wa-stats__table {
+  width: 100%;
+  border-collapse: collapse;
+  background: #ffffff;
+}
+
+.wa-stats__table th,
+.wa-stats__table td {
+  padding: 10px 12px;
+  border-bottom: 1px solid var(--wa-border);
+  text-align: right;
+  font-weight: 600;
+}
+
+.wa-stats__table thead th {
+  color: var(--wa-teal-deep);
+  background: #f7fbfa;
+}
+
+.wa-stats__table tbody tr:hover {
+  background: #f7fbfa;
 }
 
 .wa-brand {

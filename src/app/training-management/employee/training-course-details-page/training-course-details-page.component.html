@@ -112,6 +112,7 @@
             color="primary"
             type="button"
             class="tm-btn-primary"
+            *ngIf="!row.sessionPassed"
             [disabled]="!row.availability.canShowRegister || row.registering"
             (click)="openRegister(row)"
           >
