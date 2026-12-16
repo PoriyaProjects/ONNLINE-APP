@@ -1,0 +1,139 @@
+.employees-dashboard {
+  min-height: 100vh;
+  direction: rtl;
+  padding: 1.25rem;
+  background: #f4f7fb;
+  color: rgba(0, 0, 0, 0.87);
+  font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+  box-sizing: border-box;
+}
+
+.dashboard-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 1rem;
+  margin-bottom: 1.25rem;
+
+  h1 {
+    margin: 0;
+    font-size: 1.6rem;
+    font-weight: 600;
+    color: #0d47a1;
+  }
+
+  .subtitle {
+    margin: 0.25rem 0 0;
+    color: rgba(0, 0, 0, 0.6);
+  }
+}
+
+.header-meta {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+  font-size: 0.9rem;
+  color: rgba(0, 0, 0, 0.7);
+
+  button mat-icon {
+    margin-left: 0.25rem;
+    vertical-align: middle;
+  }
+}
+
+.error-banner {
+  margin: 0 0 1rem;
+  padding: 0.75rem 1rem;
+  border-radius: 8px;
+  background: #ffebee;
+  color: #b71c1c;
+  border: 1px solid #ffcdd2;
+}
+
+.loading-panel {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.75rem;
+  padding: 3rem 1rem;
+  color: rgba(0, 0, 0, 0.6);
+}
+
+.kpi-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 1rem;
+}
+
+.kpi-card {
+  padding: 1.15rem 1rem;
+  text-align: center;
+  border-radius: 12px;
+  border-inline-start: 4px solid #1976d2;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.08);
+
+  mat-icon {
+    color: #1976d2;
+  }
+
+  .kpi-value {
+    margin: 0.35rem 0;
+    font-size: 2rem;
+    font-weight: 700;
+    color: #1565c0;
+    line-height: 1.1;
+  }
+
+  .kpi-label {
+    font-size: 0.95rem;
+    font-weight: 500;
+    color: rgba(0, 0, 0, 0.65);
+  }
+}
+
+.kpi-card--main {
+  grid-column: 1 / -1;
+  padding: 1.5rem 1rem;
+  background: linear-gradient(135deg, #0d47a1, #1565c0);
+  border-inline-start-color: #082f73;
+  color: #fff;
+
+  mat-icon,
+  .kpi-value,
+  .kpi-label {
+    color: #fff;
+  }
+
+  .kpi-value {
+    font-size: 3rem;
+  }
+
+  .kpi-label {
+    font-size: 1.05rem;
+  }
+}
+
+@media (max-width: 900px) {
+  .kpi-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .dashboard-header {
+    flex-direction: column;
+  }
+}
+
+@media (max-width: 560px) {
+  .employees-dashboard {
+    padding: 0.85rem;
+  }
+
+  .kpi-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .kpi-card--main .kpi-value {
+    font-size: 2.4rem;
+  }
+}

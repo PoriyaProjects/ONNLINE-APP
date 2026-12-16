@@ -6,7 +6,7 @@ import { MatTableDataSource } from '@angular/material/table';
 import { MatSnackBar } from '@angular/material/snack-bar';
 import { MatSidenav } from '@angular/material/sidenav';
 import { Subject, Observable, BehaviorSubject, of } from 'rxjs';
-import { takeUntil, debounceTime, distinctUntilChanged, switchMap, startWith } from 'rxjs/operators';
+import { takeUntil, debounceTime, distinctUntilChanged, switchMap, startWith, catchError } from 'rxjs/operators';
 
 import { HospitalCurrentPatientsService } from './services/hospital-current-patients.service';
 import {
@@ -85,7 +85,9 @@ export class HospitalCurrentPatientsDashboardComponent implements OnInit, OnDest
   ngOnInit(): void {
     this.setupFilterPipeline();
     this.startPolling();
-    this.updateKpis();
+    this.departmentSummary$
+      .pipe(takeUntil(this.destroy$))
+      .subscribe(() => this.publishKpis());
   }
 
   ngOnDestroy(): void {
@@ -102,34 +104,56 @@ export class HospitalCurrentPatientsDashboardComponent implements OnInit, OnDest
       .pipe(
         switchMap(req =>
           this.patientService.fetchCurrentPatients(req).pipe(
-            startWith([] as CurrentPatientRow[])
+            startWith([] as CurrentPatientRow[]),
+            catchError(err => {
+              this.snackBar.open('שגיאה בטעינת נתוני מטופלים', 'סגור', { duration: 5000 });
+              console.error('Error fetching patients:', err);
+              return of([] as CurrentPatientRow[]);
+            })
           )
         ),
         takeUntil(this.destroy$)
       )
-      .subscribe({
-        next: (patients) => {
-          this.dataSource.data = patients;
-          if (this.paginator) {
-            this.paginator.length = patients.length > 0 ? patients[0].TotalRows : 0;
-          }
-        },
-        error: (err) => {
-          this.snackBar.open('שגיאה בטעינת נתוני מטופלים', 'סגור', { duration: 5000 });
-          console.error('Error fetching patients:', err);
+      .subscribe(patients => {
+        this.dataSource.data = patients;
+        if (this.paginator) {
+          this.paginator.length = patients.length > 0 ? patients[0].TotalRows : 0;
         }
       });
 
-    // Wire up view mode changes
+    // View switch always reloads patients (via currentRequest$) and the department census.
+    // The census request is not gated on FetchMonitoringSyncState.
     this.viewMode$
       .pipe(
         distinctUntilChanged(),
         takeUntil(this.destroy$)
       )
       .subscribe(mode => {
+        if (this.departmentFilter$.value) {
+          this.departmentFilter$.next('');
+        }
+        if (this.pageIndex$.value !== 0) {
+          this.pageIndex$.next(0);
+        }
         this.updateCurrentRequest({ viewMode: mode, departmentFilter: '', pageIndex: 0 });
-        this.updateKpis();
       });
+
+    this.viewMode$
+      .pipe(
+        distinctUntilChanged(),
+        switchMap(mode => {
+          this.patientService.invalidateDepartmentSummary();
+          return this.patientService.fetchDepartmentSummary(mode).pipe(
+            catchError(err => {
+              console.error('Error fetching department summary:', err);
+              this.snackBar.open('שגיאה בטעינת סיכום מחלקות', 'סגור', { duration: 4000 });
+              return of([] as DepartmentSummaryRow[]);
+            })
+          );
+        }),
+        takeUntil(this.destroy$)
+      )
+      .subscribe();
 
     // Wire up case type filter
     this.caseTypeFilter$
@@ -149,6 +173,7 @@ export class HospitalCurrentPatientsDashboardComponent implements OnInit, OnDest
       )
       .subscribe(onlyDanger => {
         this.updateCurrentRequest({ onlyDangerCases: onlyDanger, pageIndex: 0 });
+        this.publishKpis();
       });
 
     // Wire up aran cases toggle
@@ -169,6 +194,7 @@ export class HospitalCurrentPatientsDashboardComponent implements OnInit, OnDest
       )
       .subscribe(dept => {
         this.updateCurrentRequest({ departmentFilter: dept, pageIndex: 0 });
+        this.publishKpis();
       });
 
     // Wire up search with debounce
@@ -190,7 +216,9 @@ export class HospitalCurrentPatientsDashboardComponent implements OnInit, OnDest
         takeUntil(this.destroy$)
       )
       .subscribe(pageIndex => {
-        this.updateCurrentRequest({ pageIndex });
+        if (this.currentRequest$.value.pageIndex !== pageIndex) {
+          this.updateCurrentRequest({ pageIndex });
+        }
       });
 
     this.pageSize$
@@ -208,7 +236,14 @@ export class HospitalCurrentPatientsDashboardComponent implements OnInit, OnDest
    */
   private updateCurrentRequest(partial: Partial<CurrentPatientsRequest>): void {
     const current = this.currentRequest$.value;
-    this.currentRequest$.next({ ...current, ...partial });
+    const next = { ...current, ...partial };
+    this.currentRequest$.next(next);
+    if (next.pageIndex === 0 && this.paginator && this.paginator.pageIndex !== 0) {
+      this.paginator.pageIndex = 0;
+    }
+    if (next.pageIndex === 0 && this.pageIndex$.value !== 0) {
+      this.pageIndex$.next(0);
+    }
   }
 
   /**
@@ -219,15 +254,24 @@ export class HospitalCurrentPatientsDashboardComponent implements OnInit, OnDest
   }
 
   /**
-   * Update KPI summary
+   * KPI strip follows the active view and the danger-cases filter.
    */
-  private updateKpis(): void {
-    this.departmentSummary$
-      .pipe(takeUntil(this.destroy$))
-      .subscribe(() => {
-        const kpis = this.patientService.calculateHospitalKpis();
-        this.kpis$.next(kpis);
-      });
+  private publishKpis(): void {
+    const kpis = this.patientService.calculateHospitalKpis();
+    if (!this.onlyDangerCases$.value) {
+      this.kpis$.next(kpis);
+      return;
+    }
+
+    const selected = this.departmentFilter$.value;
+    const depts = this.patientService.getDepartmentSummary() || [];
+    const scoped = selected ? depts.filter(d => d.DepartmentKey === selected) : depts;
+    const danger = scoped.reduce((sum, d) => sum + (Number(d.DangerCasesCount) || 0), 0);
+    this.kpis$.next({
+      ...kpis,
+      totalPatients: danger,
+      dangerCasesCount: danger
+    });
   }
 
   /**
@@ -282,6 +326,9 @@ export class HospitalCurrentPatientsDashboardComponent implements OnInit, OnDest
    * Handle view mode change
    */
   onViewModeChange(mode: 'DEPART' | 'DEPART_SEODE'): void {
+    if (mode !== 'DEPART' && mode !== 'DEPART_SEODE') {
+      return;
+    }
     this.viewMode$.next(mode);
   }
 
@@ -326,6 +373,12 @@ export class HospitalCurrentPatientsDashboardComponent implements OnInit, OnDest
    */
   toggleDangerCases(): void {
     this.onlyDangerCases$.next(!this.onlyDangerCases$.value);
+  }
+
+  onTotalKpiClick(): void {
+    if (this.onlyDangerCases$.value) {
+      this.toggleDangerCases();
+    }
   }
 
   /**
@@ -401,21 +454,78 @@ export class HospitalCurrentPatientsDashboardComponent implements OnInit, OnDest
    * Format date
    */
   formatDate(dateStr: string): string {
-    if (!dateStr) return '';
-    const date = new Date(dateStr);
-    return date.toLocaleDateString('he-IL');
+    const date = this.parseMoveStart(dateStr, '');
+    if (!date) {
+      return '';
+    }
+    const text = date.toLocaleDateString('he-IL');
+    return !text || text.toLowerCase() === 'invalid date' ? '' : text;
   }
 
   /**
    * Get case type label
    */
-  getCaseTypeLabel(caseTypeKey: string): string {
-    switch (caseTypeKey) {
+  getCaseTypeLabel(caseTypeKey: string | number): string {
+    switch (String(caseTypeKey == null ? '' : caseTypeKey).trim()) {
       case '1': return 'אשפוז';
       case '2': return 'מרפאות';
       case '3': return 'מיון';
       default: return '';
     }
+  }
+
+  displayCaseType(row: CurrentPatientRow): string {
+    const name = (row?.CaseTypeName ?? '').trim();
+    if (name === 'אשפוז' || name === 'מרפאות' || name === 'מיון') {
+      return name;
+    }
+    return this.getCaseTypeLabel(row?.CaseTypeKey) || this.getCaseTypeLabel(name) || name;
+  }
+
+  departmentPatientCount(dept: DepartmentSummaryRow): number {
+    if (!dept) {
+      return 0;
+    }
+    if (this.onlyDangerCases$.value) {
+      return Number(dept.DangerCasesCount) || 0;
+    }
+    return Number(dept.TotalPatients) || 0;
+  }
+
+  showDepartment(dept: DepartmentSummaryRow): boolean {
+    if (!dept) {
+      return false;
+    }
+    if (dept.ViewMode && dept.ViewMode !== this.viewMode$.value) {
+      return false;
+    }
+    if (this.onlyDangerCases$.value) {
+      return this.departmentPatientCount(dept) > 0;
+    }
+    return true;
+  }
+
+  showNoDangerDepartments(depts: DepartmentSummaryRow[] | null): boolean {
+    if (!this.onlyDangerCases$.value || !depts || depts.length === 0) {
+      return false;
+    }
+    return !depts.some(dept => this.showDepartment(dept));
+  }
+
+  /**
+   * Elapsed time from arrival (MoveDate + MoveTime) until now.
+   * Movement end fields are ignored.
+   */
+  formatStayDuration(row: CurrentPatientRow): string {
+    const start = this.parseMoveStart(row?.MoveDate, row?.MoveTime);
+    if (!start) {
+      return '—';
+    }
+    const diffMs = Date.now() - start.getTime();
+    if (!isFinite(diffMs) || diffMs < 0) {
+      return '—';
+    }
+    return this.formatElapsed(diffMs);
   }
 
   /**
@@ -448,5 +558,137 @@ export class HospitalCurrentPatientsDashboardComponent implements OnInit, OnDest
   formatLastUpdateTime(date: Date | null): string {
     if (!date) return 'לא עדכן';
     return date.toLocaleTimeString('he-IL');
+  }
+
+  private parseMoveStart(dateValue: string, timeValue: string): Date | null {
+    if (dateValue == null) {
+      return null;
+    }
+    const raw = String(dateValue).trim();
+    if (!raw || raw.toLowerCase() === 'invalid date') {
+      return null;
+    }
+
+    const asmx = /\/Date\((-?\d+)(?:[+-]\d+)?\)\//.exec(raw);
+    if (asmx) {
+      return this.applyClock(new Date(Number(asmx[1])), timeValue, true);
+    }
+
+    if (/[zZ]|[+-]\d{2}:?\d{2}$/.test(raw)) {
+      return this.applyClock(new Date(raw), timeValue, true);
+    }
+
+    const compact = /^(\d{4})(\d{2})(\d{2})$/.exec(raw);
+    if (compact) {
+      return this.applyClock(
+        new Date(Number(compact[1]), Number(compact[2]) - 1, Number(compact[3])),
+        timeValue,
+        false
+      );
+    }
+
+    const dmy = /^(\d{1,2})[\/.](\d{1,2})[\/.](\d{4})(?:[T\s](\d{1,2}):(\d{2})(?::(\d{2}))?)?$/.exec(raw);
+    if (dmy) {
+      const hasEmbeddedTime = dmy[4] != null;
+      return this.applyClock(
+        new Date(
+          Number(dmy[3]),
+          Number(dmy[2]) - 1,
+          Number(dmy[1]),
+          hasEmbeddedTime ? Number(dmy[4]) : 0,
+          hasEmbeddedTime ? Number(dmy[5]) : 0,
+          hasEmbeddedTime && dmy[6] != null ? Number(dmy[6]) : 0
+        ),
+        timeValue,
+        hasEmbeddedTime
+      );
+    }
+
+    const iso = /^(\d{4})-(\d{2})-(\d{2})(?:[T\s](\d{1,2}):(\d{2})(?::(\d{2}))?)?/.exec(raw);
+    if (iso) {
+      const hasEmbeddedTime = iso[4] != null;
+      return this.applyClock(
+        new Date(
+          Number(iso[1]),
+          Number(iso[2]) - 1,
+          Number(iso[3]),
+          hasEmbeddedTime ? Number(iso[4]) : 0,
+          hasEmbeddedTime ? Number(iso[5]) : 0,
+          hasEmbeddedTime && iso[6] != null ? Number(iso[6]) : 0
+        ),
+        timeValue,
+        hasEmbeddedTime
+      );
+    }
+
+    const parsed = new Date(raw);
+    return this.isValidDate(parsed) ? this.applyClock(parsed, timeValue, /[T\s]\d{1,2}:\d{2}/.test(raw)) : null;
+  }
+
+  private applyClock(date: Date, timeValue: string, keepEmbeddedTime: boolean): Date | null {
+    if (!this.isValidDate(date) || date.getFullYear() < 1900) {
+      return null;
+    }
+    const clock = this.parseClock(timeValue);
+    if (clock) {
+      date.setHours(clock.hours, clock.minutes, clock.seconds, 0);
+      return date;
+    }
+    if (!keepEmbeddedTime) {
+      date.setHours(0, 0, 0, 0);
+    }
+    return date;
+  }
+
+  private parseClock(timeValue: string): { hours: number; minutes: number; seconds: number } | null {
+    if (timeValue == null || String(timeValue).trim() === '') {
+      return null;
+    }
+    const match = /^(\d{1,2}):(\d{2})(?::(\d{2}))?$/.exec(String(timeValue).trim());
+    if (!match) {
+      return null;
+    }
+    const hours = Number(match[1]);
+    const minutes = Number(match[2]);
+    const seconds = match[3] != null ? Number(match[3]) : 0;
+    if (hours > 23 || minutes > 59 || seconds > 59) {
+      return null;
+    }
+    return { hours, minutes, seconds };
+  }
+
+  private isValidDate(date: Date): boolean {
+    return date instanceof Date && !isNaN(date.getTime());
+  }
+
+  private joinHebrew(left: string, right: string): string {
+    return `${left} ${/^\d/.test(right) ? 'ו-' : 'ו'}${right}`;
+  }
+
+  private formatElapsed(diffMs: number): string {
+    const totalMinutes = Math.floor(diffMs / 60000);
+    if (totalMinutes < 1) {
+      return 'פחות מדקה';
+    }
+    const days = Math.floor(totalMinutes / (60 * 24));
+    const hours = Math.floor((totalMinutes % (60 * 24)) / 60);
+    const minutes = totalMinutes % 60;
+    const dayText = days === 1 ? 'יום' : `${days} ימים`;
+    const hourText = hours === 1 ? 'שעה' : `${hours} שעות`;
+    const minuteText = minutes === 1 ? 'דקה' : `${minutes} דקות`;
+
+    if (days > 0 && hours > 0) {
+      return this.joinHebrew(dayText, hourText);
+    }
+    if (days > 0) {
+      return dayText;
+    }
+    if (hours > 0 && minutes > 0) {
+      return this.joinHebrew(hourText, minuteText);
+    }
+    if (hours > 0) {
+      return hourText;
+    }
+    return minuteText;
   }
 }

@@ -1,0 +1,60 @@
+<section class="employees-dashboard" dir="rtl">
+  <header class="dashboard-header">
+    <div>
+      <h1>עובדים נוכחים בעבודה</h1>
+      <p class="subtitle">מספר העובדים הנמצאים כעת במשמרת</p>
+    </div>
+    <div class="header-meta">
+      <span>תאריך עבודה: {{ data ? formatWorkDate(data.WorkDate) : '—' }}</span>
+      <span>עדכון אחרון: {{ lastUpdated ? (lastUpdated | date:'dd/MM/yyyy HH:mm:ss') : '—' }}</span>
+      <mat-spinner *ngIf="loading" diameter="22"></mat-spinner>
+      <button mat-raised-button color="primary" type="button" (click)="exportXml()" [disabled]="!data || loading">
+        <mat-icon>file_download</mat-icon>
+        Export XML
+      </button>
+      <button mat-stroked-button type="button" (click)="refresh()" [disabled]="loading">
+        <mat-icon>refresh</mat-icon>
+        רענון
+      </button>
+    </div>
+  </header>
+
+  <p class="error-banner" *ngIf="errorMessage">{{ errorMessage }}</p>
+
+  <div class="loading-panel" *ngIf="loading && !data && !errorMessage">
+    <mat-spinner diameter="48"></mat-spinner>
+    <span>טוען נתונים...</span>
+  </div>
+
+  <div class="kpi-grid" *ngIf="data">
+    <mat-card class="kpi-card kpi-card--main">
+      <mat-icon>people</mat-icon>
+      <div class="kpi-value">{{ data.TotalEmployeesNow | number }}</div>
+      <div class="kpi-label">סך העובדים הנוכחים</div>
+    </mat-card>
+
+    <mat-card class="kpi-card">
+      <mat-icon>local_hospital</mat-icon>
+      <div class="kpi-value">{{ data.MedicalSector | number }}</div>
+      <div class="kpi-label">סקטור רפואי</div>
+    </mat-card>
+
+    <mat-card class="kpi-card">
+      <mat-icon>healing</mat-icon>
+      <div class="kpi-value">{{ data.NursesSector | number }}</div>
+      <div class="kpi-label">סקטור סיעוד</div>
+    </mat-card>
+
+    <mat-card class="kpi-card">
+      <mat-icon>favorite</mat-icon>
+      <div class="kpi-value">{{ data.HealthProfessionsSector | number }}</div>
+      <div class="kpi-label">מקצועות הבריאות</div>
+    </mat-card>
+
+    <mat-card class="kpi-card">
+      <mat-icon>build</mat-icon>
+      <div class="kpi-value">{{ data.MaintenanceAndSupportSector | number }}</div>
+      <div class="kpi-label">אחזקה ותמיכה</div>
+    </mat-card>
+  </div>
+</section>

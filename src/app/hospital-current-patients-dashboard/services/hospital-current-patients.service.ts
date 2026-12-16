@@ -51,6 +51,7 @@ export class HospitalCurrentPatientsService {
   private lastUpdateTime$ = new BehaviorSubject<Date | null>(null);
   private highlightedRows$ = new BehaviorSubject<Set<string>>(new Set());
   private pollingSubscription: any;
+  private departmentSummarySeq = 0;
 
   constructor(private http: HttpClient) {}
 
@@ -58,21 +59,23 @@ export class HospitalCurrentPatientsService {
    * Fetch current patients for the given filters
    */
   fetchCurrentPatients(req: CurrentPatientsRequest): Observable<CurrentPatientRow[]> {
+    const onlyDangerCases = req.onlyDangerCases === true;
+    const onlyAranCases = req.onlyAranCases === true;
     return this.http.post<{ d: CurrentPatientRow[] }>(
       `${BASE_URL}FetchCurrentHospitalPatients`,
       {
         viewMode: req.viewMode,
         departmentFilter: req.departmentFilter,
         caseTypeFilter: req.caseTypeFilter,
-        onlyDangerCases: req.onlyDangerCases,
-        onlyAranCases: req.onlyAranCases,
+        onlyDangerCases,
+        onlyAranCases,
         freeSearch: req.freeSearch,
         pageIndex: req.pageIndex,
         pageSize: req.pageSize
       },
       { headers: JSON_HEADERS }
     ).pipe(
-      map(response => unwrap<CurrentPatientRow[]>(response)),
+      map(response => unwrap<CurrentPatientRow[]>(response) || []),
       tap(rows => {
         this.currentPatients$.next(rows);
         this.lastUpdateTime$.next(new Date());
@@ -85,18 +88,27 @@ export class HospitalCurrentPatientsService {
    * Fetch department census summary
    */
   fetchDepartmentSummary(viewMode: 'DEPART' | 'DEPART_SEODE'): Observable<DepartmentSummaryRow[]> {
+    const seq = ++this.departmentSummarySeq;
     return this.http.post<{ d: DepartmentSummaryRow[] }>(
       `${BASE_URL}FetchDepartmentSummary`,
       { viewMode },
       { headers: JSON_HEADERS }
     ).pipe(
-      map(response => unwrap<DepartmentSummaryRow[]>(response)),
+      map(response => unwrap<DepartmentSummaryRow[]>(response) || []),
       tap(rows => {
+        if (seq !== this.departmentSummarySeq) {
+          return;
+        }
         this.departmentSummary$.next(rows);
         this.lastUpdateTime$.next(new Date());
       }),
       catchError(handleAsmxError)
     );
+  }
+
+  /** Drop the current census so a view switch cannot keep the previous grouping on screen. */
+  invalidateDepartmentSummary(): void {
+    this.departmentSummary$.next([]);
   }
 
   /**
@@ -146,30 +158,45 @@ export class HospitalCurrentPatientsService {
               obs.complete();
             });
           }
-          return timer(0, interval).pipe(
-            switchMap(() => this.fetchMonitoringSyncState()),
-            switchMap(newState => {
-              const prevState = this.syncState$.value;
-              const hasChanged = !prevState ||
-                newState.ActiveCount !== prevState.ActiveCount ||
-                newState.MaxInsertDateTime !== prevState.MaxInsertDateTime ||
-                newState.MaxMoveDate !== prevState.MaxMoveDate ||
-                newState.MaxMoveTime !== prevState.MaxMoveTime;
+        return timer(0, interval).pipe(
+          switchMap(() => {
+            // Save previous state BEFORE fetching the new state
+            const prevState = this.syncState$.value;
 
-              if (hasChanged) {
-                return request$.pipe(
-                  switchMap(req => this.fetchCurrentPatients(req)),
-                  switchMap(patients => request$.pipe(
-                    switchMap(req => this.fetchDepartmentSummary(req.viewMode)),
-                    map(depts => ({ patients, depts }))
-                  ))
+            return this.fetchMonitoringSyncState().pipe(
+              switchMap(newState => {
+
+                const hasChanged = !prevState ||
+                  newState.ActiveCount !== prevState.ActiveCount ||
+                  newState.MaxInsertDateTime !== prevState.MaxInsertDateTime ||
+                  newState.MaxMoveDate !== prevState.MaxMoveDate ||
+                  newState.MaxMoveTime !== prevState.MaxMoveTime;
+
+                if (hasChanged) {
+                  return request$.pipe(
+                    switchMap(req => this.fetchCurrentPatients(req)),
+                    switchMap(patients =>
+                      request$.pipe(
+                        switchMap(req => this.fetchDepartmentSummary(req.viewMode)),
+                        map(depts => ({ patients, depts }))
+                      )
+                    )
+                  );
+                }
+
+                return new Observable(obs =>
+                  obs.next({ patients: [], depts: [] })
                 );
-              }
-              return new Observable(obs => obs.next({ patients: [], depts: [] }));
-            }),
-            takeUntil(this.isLive$.pipe(
-              switchMap(isLive => isLive ? new Observable(obs => obs.complete()) : new Observable(obs => obs.next(true)))
-            ))
+              })
+            );
+          }),
+          takeUntil(this.isLive$.pipe(
+            switchMap(isLive =>
+              isLive
+                ? new Observable(obs => obs.complete())
+                : new Observable(obs => obs.next(true))
+            )
+          ))
           );
         })
       )

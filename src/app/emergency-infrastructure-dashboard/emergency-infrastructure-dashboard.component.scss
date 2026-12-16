@@ -1,0 +1,266 @@
+:host {
+  display: block;
+  width: 100%;
+  overflow: visible;
+}
+
+.ei-page {
+  direction: rtl;
+  background: #f4f6f8;
+  color: rgba(0, 0, 0, 0.87);
+  width: 100%;
+  overflow: visible;
+  font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+}
+
+.ei-toolbar {
+  display: flex;
+  justify-content: center;
+  position: static;
+}
+
+.ei-title {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.45rem;
+  font-size: 1.2rem;
+  font-weight: 600;
+  text-align: center;
+}
+
+.ei-body {
+  box-sizing: border-box;
+  width: 100%;
+  max-width: 1200px;
+  margin: 0 auto;
+  padding: 1rem 1.25rem 2.5rem;
+  overflow: visible;
+}
+
+.ei-section {
+  display: block;
+  clear: both;
+  width: 100%;
+  margin-top: 1.25rem;
+  overflow: visible;
+
+  h2 {
+    display: flex;
+    align-items: center;
+    clear: both;
+    float: none;
+    width: 100%;
+    gap: 0.4rem;
+    margin: 0 0 0.75rem;
+    font-size: 1.05rem;
+    font-weight: 600;
+  }
+}
+
+.section-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  width: 100%;
+  clear: both;
+  margin-bottom: 0.75rem;
+
+  h2 {
+    margin: 0;
+    width: auto;
+  }
+}
+
+:host ::ng-deep .ei-card.mat-card {
+  float: none !important;
+  clear: both;
+  display: block;
+  box-sizing: border-box;
+  width: 100% !important;
+  max-width: 100%;
+  margin: 0 0 0.75rem;
+  padding: 0.85rem 1rem 0.35rem;
+  overflow: visible;
+}
+
+form,
+.resource-grid,
+.qty-row {
+  display: block;
+  width: 100%;
+  min-width: 0;
+  clear: both;
+  float: none;
+}
+
+.resource-grid,
+.qty-row {
+  display: grid;
+  gap: 0.75rem;
+}
+
+.resource-grid {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.qty-row {
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+}
+
+@media (min-width: 900px) {
+  .resource-grid {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  }
+}
+
+.resource-card h3 {
+  margin: 0 0 0.5rem;
+  font-size: 1rem;
+  font-weight: 600;
+}
+
+.remarks,
+.ei-card mat-form-field {
+  width: 100%;
+  max-width: 100%;
+}
+
+.shortage {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.75rem;
+  margin: 0.25rem 0 0.5rem;
+
+  mat-radio-button {
+    margin-inline-start: 0.75rem;
+  }
+}
+
+.field-error {
+  width: 100%;
+  margin: 0;
+  color: #c62828;
+  font-size: 0.75rem;
+}
+
+.save-bar {
+  display: flex;
+  clear: both;
+  width: 100%;
+  margin-top: 0.5rem;
+
+  button mat-icon {
+    margin-inline-end: 0.35rem;
+  }
+}
+
+.history-section,
+.history-card,
+.table-wrap,
+.history-table {
+  clear: both;
+  float: none;
+  width: 100%;
+  max-width: 100%;
+  overflow: visible;
+}
+
+.table-wrap {
+  overflow-x: auto;
+  margin-bottom: 0.75rem;
+}
+
+.history-table {
+  min-width: 640px;
+}
+
+:host ::ng-deep .history-table th.mat-header-cell,
+:host ::ng-deep .history-table td.mat-cell {
+  padding: 12px 16px !important;
+  text-align: right !important;
+  white-space: nowrap;
+}
+
+tr.mat-row {
+  cursor: pointer;
+}
+
+tr.mat-row.selected {
+  background: #e3f2fd;
+}
+
+.history-loading,
+.empty {
+  display: flex;
+  justify-content: center;
+  padding: 1.25rem 0 1.5rem;
+}
+
+.empty {
+  margin: 0;
+  color: rgba(0, 0, 0, 0.6);
+}
+
+.detail-card {
+  clear: both;
+  width: 100%;
+  padding: 0.25rem 0 0.75rem;
+}
+
+.detail-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+
+  h3 {
+    margin: 0;
+    font-size: 1rem;
+  }
+}
+
+dl {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+  gap: 0.75rem;
+  margin: 0.5rem 0 0;
+
+  div {
+    margin: 0;
+  }
+
+  dt {
+    font-size: 0.75rem;
+    color: rgba(0, 0, 0, 0.54);
+  }
+
+  dd {
+    margin: 0.15rem 0 0;
+    font-weight: 500;
+  }
+}
+
+.limit {
+  margin: 0.75rem 0 0.25rem;
+  padding: 0.6rem 0.75rem;
+  background: #fff8e1;
+  border-radius: 4px;
+  font-size: 0.85rem;
+}
+
+@media (max-width: 720px) {
+  .qty-row {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .ei-body {
+    padding: 0.75rem;
+  }
+
+  .section-head {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+}
