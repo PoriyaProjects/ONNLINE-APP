@@ -44,9 +44,12 @@ export class EmployeesAddUpdateComponent implements OnInit {
   trainingsDetails: FormGroup;
   educationsDetails: FormGroup;
   AiDetails: FormGroup;
+  trusteesDetails: FormGroup;
   EducationsList = [];
   TrainingsList = [];
   AiList = [];
+  TrusteesList = [];
+  trusteesLoaded = false;
   RanksList = [];
   SektorsList = [];
   FunctionsList = [];
@@ -181,9 +184,13 @@ export class EmployeesAddUpdateComponent implements OnInit {
         startWith(''),
         map(value => this._filter2(value))
       );
+    this.trusteesDetails = this.formBuilder.group({
+      trustees: this.formBuilder.array([])
+    });
     this.getEducationsList();
     this.getTrainingsList();
     this.getAiList();
+    this.getTrusteesList();
   }
 
   private initWorkAutocompletes(): void {
@@ -396,6 +403,37 @@ export class EmployeesAddUpdateComponent implements OnInit {
     });
   }
 
+  getTrusteesList() {
+    this.http.post(this.Api + "GetTrusteesList", {}).subscribe((Response) => {
+      this.TrusteesList = Response["d"] || [];
+      this.trusteesLoaded = true;
+      this.buildTrusteesForm();
+    });
+  }
+
+  buildTrusteesForm() {
+    const selected = new Set(
+      ((this.employee && this.employee.EmployeeTrustees) || [])
+        .map((item) => (item.TrusteesIDFK || '').toString())
+    );
+    const trustees = this.formBuilder.array(
+      (this.TrusteesList || []).map((item) => this.formBuilder.group({
+        TrusteesIDFK: [item.Row_ID],
+        Description: [item.Description],
+        Checked: [selected.has((item.Row_ID || '').toString())]
+      }))
+    );
+    if (!this.trusteesDetails) {
+      this.trusteesDetails = this.formBuilder.group({ trustees });
+    } else {
+      this.trusteesDetails.setControl('trustees', trustees);
+    }
+  }
+
+  get trustees(): FormArray {
+    return this.trusteesDetails ? this.trusteesDetails.get('trustees') as FormArray : null;
+  }
+
   filterAiTools(value: string): any[] {
     const text = (value || '').toString().toLowerCase();
     return (this.AiList || []).filter((tool) =>
@@ -555,6 +593,7 @@ export class EmployeesAddUpdateComponent implements OnInit {
         this.educationSpecialitiesLists = [];
         this.createEducationGroup(this.employee.EmployeeEducations)
         if (this.employee.EmployeeAi) this.createAiGroup(this.employee.EmployeeAi);
+        this.buildTrusteesForm();
         this.aiToolsLists = [];
         this.syncWorkAutocompleteValues();
         this.bindEndWorkDateValidators();
@@ -1013,6 +1052,7 @@ export class EmployeesAddUpdateComponent implements OnInit {
             });
             this.dataSourceAi = new MatTableDataSource();
             if (this.employee.EmployeeAi) this.createAiGroup(this.employee.EmployeeAi);
+            this.buildTrusteesForm();
             this.employeeWorkDetails = this.formBuilder.group({
               RowID: new FormControl(this.employee.RowID, null),
               EmployeeIndex: new FormControl('', null),
@@ -1126,6 +1166,11 @@ export class EmployeesAddUpdateComponent implements OnInit {
           _trainingsDetails: this.trainingsDetails.value.trainings,
           _educationsDetails: this.educationsDetails.value.educations,
           _aiDetails: this.AiDetails ? this.AiDetails.value.ai : [],
+          _trusteesDetails: this.trusteesLoaded
+            ? (this.trusteesDetails.value.trustees || [])
+              .filter((row) => row.Checked)
+              .map((row) => ({ TrusteesIDFK: row.TrusteesIDFK }))
+            : null,
           _userName: this.UserName,
         })
         .subscribe((Response) => {

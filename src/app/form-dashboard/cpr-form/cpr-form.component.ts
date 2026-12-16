@@ -90,7 +90,7 @@ export class CprFormComponent implements OnInit {
   editingRowId: string | null = null;
   cprEditAdmins = ['emansour', 'akheir', 'adahabre'];
   UserName = localStorage.getItem("loginUserName").toLowerCase();
-  usersToSend = ['KMassalha@tzmc.gov.il', 'akheir@tzmc.gov.il', 'EMansour@tzmc.gov.il', 'SBenDavid@tzmc.gov.il', 'EBENMOSHE@tzmc.gov.il'];
+  usersToSend = ['akheir@tzmc.gov.il', 'EMansour@tzmc.gov.il', 'SBenDavid@tzmc.gov.il','ASCHNEIDER@TZMC.GOV.IL'];
   // usersToSend = ['adahabre@poria.health.gov.il'];
   filteredOptions1: Observable<string[]>;
   docfilter = new FormControl();

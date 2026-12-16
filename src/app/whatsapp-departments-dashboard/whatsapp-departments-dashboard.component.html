@@ -6,10 +6,45 @@
                 <h1>וואטסאפ המרכז הרפואי</h1>
                 <p>שם משתמש: {{ user_name }}</p>
             </div>
+            <button type="button" class="wa-stats-toggle" (click)="toggleStats()" [attr.aria-pressed]="showStats">
+                {{ showStats ? 'חזרה' : 'סטטיסטיקה' }}
+            </button>
         </div>
     </header>
 
-    <section *ngIf="employee_service_action == undefined" class="wa-services">
+    <section class="wa-stats" *ngIf="showStats">
+        <div class="wa-stats__bar">
+            <div class="wa-stats__switch" role="group" aria-label="תצוגת תקופה">
+                <button type="button" [class.is-active]="statsView === 'month'" (click)="setStatsView('month')">חודש</button>
+                <button type="button" [class.is-active]="statsView === 'year'" (click)="setStatsView('year')">שנה</button>
+            </div>
+            <p class="wa-stats__caption">{{ statsCaption }}</p>
+        </div>
+        <p class="wa-stats__status" *ngIf="statsLoading">טוען נתונים...</p>
+        <p class="wa-stats__status wa-stats__status--error" *ngIf="!statsLoading && statsError">{{ statsError }}</p>
+        <div class="wa-stats__table-wrap" *ngIf="!statsLoading && !statsError">
+            <table class="wa-stats__table">
+                <thead>
+                    <tr>
+                        <th scope="col">{{ statsView === 'year' ? 'חודש' : 'תאריך' }}</th>
+                        <th scope="col">שיחות שנפתחו</th>
+                        <th scope="col">שיחות שנסגרו</th>
+                        <th scope="col">ממוצע עד סגירה (שעות)</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <tr *ngFor="let row of statsRows">
+                        <th scope="row">{{ row.PeriodLabel }}</th>
+                        <td>{{ row.Opened }}</td>
+                        <td>{{ row.Closed }}</td>
+                        <td>{{ row.AverageHours || '—' }}</td>
+                    </tr>
+                </tbody>
+            </table>
+        </div>
+    </section>
+
+    <section *ngIf="employee_service_action == undefined && !showStats" class="wa-services">
         <h2>בחר סוג שירות</h2>
         <p class="wa-services__hint">בחירה פותחת את תור השיחות של השירות</p>
         <div class="wa-tiles">
@@ -20,7 +55,7 @@
         </div>
     </section>
 
-    <section class="wa-shell" *ngIf="employee_service_action != undefined">
+    <section class="wa-shell" *ngIf="employee_service_action != undefined && !showStats">
         <mat-toolbar class="wa-topbar">
             <div class="wa-topbar__actions">
                 <button mat-icon-button type="button" class="wa-icon-btn" (click)="returnToHome()"
@@ -82,7 +117,7 @@
                     <div class="wa-thread__loading" *ngIf="loadChat">
                         <mat-spinner diameter="42"></mat-spinner>
                     </div>
-                    <div class="wa-row" *ngFor="let message of currentContact?.WhatsApp_Bot_Convesations"
+                    <div class="wa-row" *ngFor="let message of currentContact?.WhatsApp_Bot_Convesations; trackBy: trackMessage"
                         [class.wa-row--break]="message.Step === '5'">
                         <div class="wa-bubble"
                             [class.wa-bubble--sent]="message.From_ServiceEmployee == 'True'"
@@ -169,9 +204,9 @@
                         <input matInput (keyup)="applyFilter($event.target.value)" placeholder="הקלד..">
                     </mat-form-field>
                 </div>
-                <mat-list role="list" class="wa-list">
+                <mat-list role="list" class="wa-list" #conversationList>
                     <mat-list-item role="listitem" class="wa-item" matTooltip="{{ uncontact.Message_Time }}"
-                        *ngFor="let uncontact of unAnsweredConversations_filter"
+                        *ngFor="let uncontact of unAnsweredConversations_filter; trackBy: trackContact"
                         [class.wa-item--active]="uncontact === currentContact" (click)="openChat(uncontact)">
                         <span class="wa-avatar"
                             [class.wa-avatar--late]="uncontact.maxRow != '' && uncontact.LateSessions == 'Late'"

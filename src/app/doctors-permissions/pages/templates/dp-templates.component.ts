@@ -63,7 +63,7 @@ import { DoctorPermissionsService } from '../../services/doctor-permissions.serv
       display: flex;
       flex-direction: column;
       background: #fff;
-      border: 1px solid #e6eaf2;
+      border: 1px solid #e2e8f0;
       border-radius: 12px;
       box-shadow: 0 8px 24px rgba(15, 23, 42, 0.08);
     }
@@ -141,7 +141,7 @@ import { DoctorPermissionsService } from '../../services/doctor-permissions.serv
       align-items: center;
       gap: 12px;
       padding: 12px 20px;
-      border-top: 1px solid #e6eaf2;
+      border-top: 1px solid #e2e8f0;
     }
     @media (max-width: 640px) {
       .dp-profile-dialog__grid { grid-template-columns: 1fr; }

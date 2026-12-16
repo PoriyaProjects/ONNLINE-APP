@@ -411,7 +411,7 @@
                     </div>
                 </form>
             </mat-step>
-            <mat-step [stepControl]="gymDetails">
+            <!-- <mat-step [stepControl]="gymDetails">
                 <form dir="rtl" [formGroup]="gymDetails" autocomplete="off">
                     <ng-template matStepLabel>חדר כושר</ng-template>
                     <div>
@@ -488,7 +488,7 @@
                         <button mat-raised-button type="button" class="step-next-button" matStepperNext>הבא</button>
                     </div>
                 </form>
-            </mat-step>
+            </mat-step> -->
             <mat-step [stepControl]="educationsDetails">
                 <form class="record-step" [formGroup]="educationsDetails" dir="rtl" autocomplete="off">
                     <ng-template matStepLabel>השכלה</ng-template>
@@ -731,6 +731,20 @@
                             הוסף הרשאות בינה מלאכותית
                             <mat-icon>add</mat-icon>
                         </button>
+                        <button mat-raised-button type="button" class="step-next-button" matStepperNext>הבא</button>
+                    </div>
+                </form>
+            </mat-step>
+            <mat-step [stepControl]="trusteesDetails" *ngIf="trusteesDetails">
+                <form class="record-step" [formGroup]="trusteesDetails" dir="rtl" autocomplete="off">
+                    <ng-template matStepLabel>נאמנים</ng-template>
+                    <p class="record-empty" *ngIf="!trustees || !trustees.length">אין נאמנים להצגה.</p>
+                    <div class="trustees-list" formArrayName="trustees" *ngIf="trustees && trustees.length">
+                        <div class="trustees-item" *ngFor="let row of trustees.controls; let i = index" [formGroupName]="i">
+                            <mat-checkbox formControlName="Checked">{{ row.get('Description').value }}</mat-checkbox>
+                        </div>
+                    </div>
+                    <div class="record-step-actions">
                         <button mat-raised-button type="button" class="step-next-button" matStepperNext>הבא</button>
                     </div>
                 </form>

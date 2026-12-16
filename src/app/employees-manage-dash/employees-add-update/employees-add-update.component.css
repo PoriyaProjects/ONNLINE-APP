@@ -701,6 +701,22 @@
   line-height: 1.5;
 }
 
+.trustees-list {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.trustees-item {
+  display: flex;
+  align-items: center;
+  min-height: 52px;
+  padding: 10px 14px;
+  background: #ffffff;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+}
+
 .education-table .mat-column-EducationDate,
 .training-table .mat-column-StartDate,
 .training-table .mat-column-EndDate,
