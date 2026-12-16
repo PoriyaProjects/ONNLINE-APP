@@ -83,6 +83,10 @@
           <mat-icon>save</mat-icon>
           {{ saving ? 'שומר...' : 'שמירה' }}
         </button>
+        <button mat-stroked-button type="button" (click)="exportXml()" [disabled]="!canExportXml">
+          <mat-icon>get_app</mat-icon>
+          ייצוא XML
+        </button>
       </div>
     </form>
 

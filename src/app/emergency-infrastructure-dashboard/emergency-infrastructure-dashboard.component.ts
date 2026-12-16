@@ -8,6 +8,7 @@ import {
   EmergencyResourceKey,
 } from './emergency-infrastructure.models';
 import { EmergencyInfrastructureService } from './emergency-infrastructure.service';
+import { buildEmergencyInfrastructureXml, emergencyInfrastructureFileName } from './emergency-infrastructure-xml';
 
 const RESOURCE_KEYS: EmergencyResourceKey[] = [
   'Oxygen',
@@ -73,6 +74,7 @@ export class EmergencyInfrastructureDashboardComponent implements OnInit {
   selected: EmergencyInfrastructureHistoryRow | null = null;
   saving = false;
   historyLoading = false;
+  private lastSavedReport: EmergencyInfrastructureReportDto | null = null;
 
   constructor(
     private fb: FormBuilder,
@@ -113,14 +115,16 @@ export class EmergencyInfrastructureDashboardComponent implements OnInit {
       this.notify('יש להשלים כמויות ושאלת מחסור לכל פריט');
       return;
     }
+    const report = this.toDto();
     this.saving = true;
-    this.api.saveReport(this.toDto()).subscribe(
+    this.api.saveReport(report).subscribe(
       (reportId) => {
         this.saving = false;
         if (!isFinite(reportId)) {
           this.notify('השמירה נכשלה', 5000);
           return;
         }
+        this.lastSavedReport = report;
         this.notify(`הדיווח נשמר. מספר דיווח: ${reportId}`);
         this.clearResources();
         this.loadHistory();
@@ -130,6 +134,21 @@ export class EmergencyInfrastructureDashboardComponent implements OnInit {
         this.notify(this.errorText(err, 'השמירה נכשלה'), 6000);
       },
     );
+  }
+
+  get canExportXml(): boolean {
+    return this.form.valid || this.lastSavedReport != null;
+  }
+
+  exportXml(): void {
+    const report = this.form.valid ? this.toDto() : this.lastSavedReport;
+    if (!report) {
+      this.notify('אין נתונים לייצוא');
+      return;
+    }
+    const now = new Date();
+    this.downloadXml(buildEmergencyInfrastructureXml(report, now), emergencyInfrastructureFileName(now));
+    this.notify('קובץ ה-XML הורד');
   }
 
   selectReport(row: EmergencyInfrastructureHistoryRow): void {
@@ -182,6 +201,18 @@ export class EmergencyInfrastructureDashboardComponent implements OnInit {
         Remarks: '',
       });
     });
+  }
+
+  private downloadXml(xml: string, fileName: string): void {
+    const blob = new Blob(['\uFEFF' + xml], { type: 'application/xml;charset=utf-8' });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement('a');
+    link.href = url;
+    link.download = fileName;
+    document.body.appendChild(link);
+    link.click();
+    document.body.removeChild(link);
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
   }
 
   private notify(message: string, duration = 4000): void {
