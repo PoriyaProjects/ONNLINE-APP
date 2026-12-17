@@ -10,7 +10,6 @@ import {
   TrainingReportFilter,
 } from '../../models';
 import { TrainingManagementApiService } from '../../services/training-management-api.service';
-import { formatTrainingDate, parseTrainingDate } from '../../utils/training-date.util';
 import { buildCertificateHtml } from '../../utils/training-certificate-html.util';
 import { httpFailureMessage, trainingErrorMessage } from '../../utils/training-error-message.util';
 import { exportTrainingRowsToExcel } from '../../utils/training-report-excel.util';
@@ -85,7 +84,7 @@ export class TrainingCertificateExpiryReportPageComponent implements OnInit, OnD
       );
   }
   formatDate(v?: string | null): string {
-    return formatTrainingDate(parseTrainingDate(v)) || v || '—';
+    return v || '—';
   }
   statusLabel(s: number): string {
     return TRAINING_CERTIFICATE_STATUS_HE[s as TrainingCertificateStatus] || '—';

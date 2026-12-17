@@ -1,7 +1,7 @@
 /**
- * Centralized date/time normalization for training contracts.
- * Preferred wire format: yyyy-MM-dd, HH:mm:ss, yyyy-MM-ddTHH:mm:ss
- * Also accepts Microsoft ASMX /Date(ms)/ for resilience.
+ * Centralized date/time helpers for training.
+ * Stored procedures return dates as dd/mm/yyyy. Parsing is for comparisons only.
+ * Also accepts Microsoft ASMX /Date(ms)/ and leftover ISO datetimes.
  */
 
 const MS_DATE_RE = /\/Date\((-?\d+)(?:[+-]\d+)?\)\//;
@@ -21,42 +21,35 @@ export function parseTrainingDate(value: string | Date | null | undefined): Date
     return Number.isNaN(d.getTime()) ? null : d;
   }
 
-  // yyyy-MM-dd (date only) — parse as local midnight
+  const dmy = /^(\d{1,2})\/(\d{1,2})\/(\d{4})(?:[ T](\d{1,2}):(\d{2})(?::(\d{2}))?)?$/.exec(s);
+  if (dmy) {
+    const day = Number(dmy[1]);
+    const month = Number(dmy[2]);
+    const year = Number(dmy[3]);
+    const hours = dmy[4] != null ? Number(dmy[4]) : 0;
+    const minutes = dmy[5] != null ? Number(dmy[5]) : 0;
+    const seconds = dmy[6] != null ? Number(dmy[6]) : 0;
+    const parsed = new Date(year, month - 1, day, hours, minutes, seconds);
+    if (
+      Number.isNaN(parsed.getTime()) ||
+      parsed.getFullYear() !== year ||
+      parsed.getMonth() !== month - 1 ||
+      parsed.getDate() !== day
+    ) {
+      return null;
+    }
+    return parsed;
+  }
+
+  // yyyy-MM-dd (date only) — parse as local midnight. ISO datetimes fall through to Date.
   if (/^\d{4}-\d{2}-\d{2}$/.test(s)) {
     const parts = s.split('-').map((p) => Number(p));
-    const d = new Date(parts[0], parts[1] - 1, parts[2]);
-    return Number.isNaN(d.getTime()) ? null : d;
+    const isoDate = new Date(parts[0], parts[1] - 1, parts[2]);
+    return Number.isNaN(isoDate.getTime()) ? null : isoDate;
   }
 
   const d = new Date(s);
   return Number.isNaN(d.getTime()) ? null : d;
-}
-
-/**
- * @deprecated Prefer parseTrainingDate — training datetimes are server local (GETDATE), not UTC.
- */
-export function parseTrainingUtcDateTime(value: string | Date | null | undefined): Date | null {
-  return parseTrainingDate(value);
-}
-
-export function formatTrainingDate(value: Date | null | undefined): string | null {
-  if (!value || Number.isNaN(value.getTime())) {
-    return null;
-  }
-  const y = value.getFullYear();
-  const m = String(value.getMonth() + 1).padStart(2, '0');
-  const d = String(value.getDate()).padStart(2, '0');
-  return `${y}-${m}-${d}`;
-}
-
-export function formatTrainingTime(value: Date | null | undefined): string | null {
-  if (!value || Number.isNaN(value.getTime())) {
-    return null;
-  }
-  const hh = String(value.getHours()).padStart(2, '0');
-  const mm = String(value.getMinutes()).padStart(2, '0');
-  const ss = String(value.getSeconds()).padStart(2, '0');
-  return `${hh}:${mm}:${ss}`;
 }
 
 /**
@@ -97,43 +90,7 @@ export function formatTrainingTimeLabel(value: string | Date | null | undefined)
 /** Regex for 24h clock time `HH:mm` (00:00–23:59). */
 export const TRAINING_TIME_24H_PATTERN = /^([01]\d|2[0-3]):[0-5]\d$/;
 
-/** Regex for local datetime without seconds: `yyyy-MM-ddTHH:mm`. */
-export const TRAINING_DATETIME_LOCAL_24H_PATTERN = /^\d{4}-\d{2}-\d{2}T([01]\d|2[0-3]):[0-5]\d$/;
-
 /** Normalize form/API time values to `HH:mm` for wire + display. */
 export function normalizeTrainingTimeOfDay(value: string | null | undefined): string {
   return formatTrainingTimeLabel(value);
-}
-
-/**
- * Normalize datetime-local style values to `yyyy-MM-ddTHH:mm` (24h).
- * Accepts space or `T` separator; drops seconds if present.
- */
-export function normalizeTrainingDateTimeLocal(value: string | null | undefined): string {
-  if (!value) {
-    return '';
-  }
-  let s = String(value).trim().replace(' ', 'T');
-  // yyyy-MM-ddTHH:mm:ss(.fff)? → yyyy-MM-ddTHH:mm
-  const m = /^(\d{4}-\d{2}-\d{2})T(\d{1,2}):(\d{2})(?::\d{2}(?:\.\d+)?)?/.exec(s);
-  if (m) {
-    const hh = String(Number(m[2])).padStart(2, '0');
-    return `${m[1]}T${hh}:${m[3]}`;
-  }
-  return s.length >= 16 ? s.slice(0, 16) : s;
-}
-
-export function formatTrainingDateTime(value: Date | null | undefined): string | null {
-  if (!value || Number.isNaN(value.getTime())) {
-    return null;
-  }
-  return `${formatTrainingDate(value)}T${formatTrainingTime(value)}`;
-}
-
-/**
- * Normalize a backend date string to ISO-like local date-time string, or null.
- */
-export function normalizeTrainingDateString(value: string | null | undefined): string | null {
-  const d = parseTrainingDate(value);
-  return formatTrainingDateTime(d);
 }

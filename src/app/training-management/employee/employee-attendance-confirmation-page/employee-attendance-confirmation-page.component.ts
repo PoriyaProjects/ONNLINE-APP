@@ -10,7 +10,7 @@ import {
   TrainingValidationLimits,
 } from '../../models';
 import { TrainingManagementApiService } from '../../services/training-management-api.service';
-import { formatTrainingDate, formatTrainingDateTime, formatTrainingTimeLabel, parseTrainingDate } from '../../utils/training-date.util';
+import { formatTrainingTimeLabel } from '../../utils/training-date.util';
 import { httpFailureMessage, trainingErrorMessage } from '../../utils/training-error-message.util';
 
 export type AttendancePageState =
@@ -156,7 +156,7 @@ export class EmployeeAttendanceConfirmationPageComponent implements OnInit, OnDe
   }
 
   dateLabel(v: string | null | undefined): string {
-    return formatTrainingDate(parseTrainingDate(v)) || v || '—';
+    return v || '—';
   }
 
   timeRangeLabel(start: string | null | undefined, end: string | null | undefined): string {
@@ -164,7 +164,7 @@ export class EmployeeAttendanceConfirmationPageComponent implements OnInit, OnDe
   }
 
   dateTimeLabel(v: string | null | undefined): string {
-    return formatTrainingDateTime(parseTrainingDate(v)) || v || '—';
+    return v || '—';
   }
 
   confirm(): void {

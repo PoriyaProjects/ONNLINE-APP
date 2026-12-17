@@ -8,7 +8,7 @@ import {
   TrainingCertificateSummary,
 } from '../../models';
 import { TrainingManagementApiService } from '../../services/training-management-api.service';
-import { formatTrainingDate, parseTrainingDate } from '../../utils/training-date.util';
+import { parseTrainingDate } from '../../utils/training-date.util';
 import { buildCertificateHtml } from '../../utils/training-certificate-html.util';
 import { httpFailureMessage, trainingErrorMessage } from '../../utils/training-error-message.util';
 
@@ -136,11 +136,9 @@ export class MyCertificatesPageComponent implements OnInit, OnDestroy {
       status === TrainingCertificateStatus.Sent;
     return {
       item,
-      sessionDateLabel: formatTrainingDate(parseTrainingDate(item.SessionDate)) || item.SessionDate || '—',
-      issuedLabel: formatTrainingDate(parseTrainingDate(item.IssuedAt)) || item.IssuedAt || '—',
-      expiresLabel: item.ExpiresAt
-        ? formatTrainingDate(parseTrainingDate(item.ExpiresAt)) || item.ExpiresAt
-        : 'ללא תאריך תפוגה',
+      sessionDateLabel: item.SessionDate || '—',
+      issuedLabel: item.IssuedAt || '—',
+      expiresLabel: item.ExpiresAt || 'ללא תאריך תפוגה',
       statusLabel: TRAINING_CERTIFICATE_STATUS_HE[status] || 'לא ידוע',
       isExpired,
       isPending,

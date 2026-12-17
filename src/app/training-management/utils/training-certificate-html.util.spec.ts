@@ -38,4 +38,21 @@ describe('buildCertificateHtml', () => {
     expect(html).toContain('תוקף עד:');
     expect(html).toContain('2028-08-01');
   });
+
+  it('formats ACLS session and expiry dates as dd-MM-yyyy', () => {
+    const html = buildCertificateHtml({
+      EmployeeFullName: 'ישראל ישראלי',
+      EmployeeID: '123456789',
+      CourseName: 'ACLS מלא',
+      SessionDate: '2026-08-01',
+      ExpiresAt: '2028-08-01T00:00:00.000',
+    });
+    expect(html).toContain('01-08-2026');
+    expect(html).toContain('01-08-2028');
+    expect(html).not.toContain('2028-08-01T00:00:00.000');
+    expect(html).not.toContain('2026-08-01');
+    expect(html).toContain('acls-certificate-background.png');
+    expect(html).toContain('signature-alaa.png');
+    expect(html).toContain('signature-yehudai.png');
+  });
 });
