@@ -10,7 +10,7 @@ import {
   TrainingSessionDetails,
 } from '../../models';
 import { TrainingManagementApiService } from '../../services/training-management-api.service';
-import { formatTrainingDate, formatTrainingTimeLabel, parseTrainingDate } from '../../utils/training-date.util';
+import { formatTrainingTimeLabel } from '../../utils/training-date.util';
 import { httpFailureMessage, trainingErrorMessage } from '../../utils/training-error-message.util';
 import { AdminCancelRegistrationDialogComponent } from '../dialogs/admin-cancel-registration-dialog/admin-cancel-registration-dialog.component';
 import { AdminRegisterEmployeeDialogComponent } from '../dialogs/admin-register-employee-dialog/admin-register-employee-dialog.component';
@@ -111,7 +111,7 @@ export class TrainingSessionParticipantsPageComponent implements OnInit, OnDestr
   }
 
   dateLabel(v: string | null | undefined): string {
-    return formatTrainingDate(parseTrainingDate(v)) || v || '—';
+    return v || '—';
   }
 
   sessionTimeRange(): string {

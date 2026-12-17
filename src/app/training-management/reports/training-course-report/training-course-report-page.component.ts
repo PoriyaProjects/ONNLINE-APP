@@ -5,7 +5,6 @@ import { Subject } from 'rxjs';
 import { takeUntil } from 'rxjs/operators';
 import { CourseSummaryReport, TrainingReportFilter } from '../../models';
 import { TrainingManagementApiService } from '../../services/training-management-api.service';
-import { formatTrainingDate, parseTrainingDate } from '../../utils/training-date.util';
 import { httpFailureMessage, trainingErrorMessage } from '../../utils/training-error-message.util';
 import { exportTrainingRowsToExcel } from '../../utils/training-report-excel.util';
 
@@ -76,7 +75,7 @@ export class TrainingCourseReportPageComponent implements OnInit, OnDestroy {
       );
   }
   formatDate(v?: string | null): string {
-    return formatTrainingDate(parseTrainingDate(v)) || v || '—';
+    return v || '—';
   }
   exportExcel(): void {
     try {

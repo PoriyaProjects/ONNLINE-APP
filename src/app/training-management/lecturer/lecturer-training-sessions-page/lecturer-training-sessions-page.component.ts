@@ -4,7 +4,7 @@ import { Subject } from 'rxjs';
 import { takeUntil } from 'rxjs/operators';
 import { TrainingSessionStatus, TrainingSessionSummary } from '../../models';
 import { TrainingManagementApiService } from '../../services/training-management-api.service';
-import { formatTrainingDate, formatTrainingTimeLabel, parseTrainingDate } from '../../utils/training-date.util';
+import { formatTrainingTimeLabel, parseTrainingDate } from '../../utils/training-date.util';
 import { httpFailureMessage, trainingErrorMessage } from '../../utils/training-error-message.util';
 
 export type LecturerSessionFilterKey = 'upcoming' | 'today' | 'completed' | 'cancelled' | 'all';
@@ -80,7 +80,8 @@ export class LecturerTrainingSessionsPageComponent implements OnInit, OnDestroy 
 
   applyFilters(): void {
     const q = (this.searchText || '').trim().toLowerCase();
-    const today = formatTrainingDate(new Date());
+    const today = new Date();
+    today.setHours(0, 0, 0, 0);
     const filtered = this.all.filter((s) => {
       if (q) {
         const hay = `${s.CourseName || ''} ${s.CourseCode || ''} ${s.Location || ''}`.toLowerCase();
@@ -89,7 +90,10 @@ export class LecturerTrainingSessionsPageComponent implements OnInit, OnDestroy 
         }
       }
       const status = s.Status;
-      const dateStr = formatTrainingDate(parseTrainingDate(s.SessionDate));
+      const sessionDate = parseTrainingDate(s.SessionDate);
+      const sessionDay = sessionDate
+        ? new Date(sessionDate.getFullYear(), sessionDate.getMonth(), sessionDate.getDate())
+        : null;
       if (this.filter === 'cancelled') {
         return status === TrainingSessionStatus.Cancelled;
       }
@@ -97,16 +101,20 @@ export class LecturerTrainingSessionsPageComponent implements OnInit, OnDestroy 
         return status === TrainingSessionStatus.Completed;
       }
       if (this.filter === 'today') {
-        return dateStr === today && status !== TrainingSessionStatus.Cancelled;
+        return (
+          sessionDay != null &&
+          sessionDay.getTime() === today.getTime() &&
+          status !== TrainingSessionStatus.Cancelled
+        );
       }
       if (this.filter === 'upcoming') {
         if (status === TrainingSessionStatus.Cancelled || status === TrainingSessionStatus.Completed) {
           return false;
         }
-        if (!dateStr || !today) {
+        if (!sessionDay) {
           return true;
         }
-        return dateStr >= today;
+        return sessionDay.getTime() >= today.getTime();
       }
       return true;
     });
@@ -122,7 +130,7 @@ export class LecturerTrainingSessionsPageComponent implements OnInit, OnDestroy 
   }
 
   private toCard(s: TrainingSessionSummary): LecturerSessionCardVm {
-    const dateLabel = formatTrainingDate(parseTrainingDate(s.SessionDate)) || s.SessionDate || '—';
+    const dateLabel = s.SessionDate || '—';
     const windowOpen = !!s.AttendanceWindowOpen;
     return {
       session: s,

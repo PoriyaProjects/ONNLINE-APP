@@ -9,7 +9,7 @@ import { Subject } from 'rxjs';
 import { takeUntil } from 'rxjs/operators';
 import { TrainingSessionStatus, TrainingSessionSummary } from '../../models';
 import { TrainingManagementApiService } from '../../services/training-management-api.service';
-import { formatTrainingDate, formatTrainingTimeLabel, parseTrainingDate } from '../../utils/training-date.util';
+import { formatTrainingTimeLabel } from '../../utils/training-date.util';
 import { httpFailureMessage, trainingErrorMessage } from '../../utils/training-error-message.util';
 import { canCancelSession, canEditSession } from '../../utils/training-status-transition.util';
 import { SessionCancelAdminDialogComponent } from '../dialogs/session-cancel-admin-dialog/session-cancel-admin-dialog.component';
@@ -119,7 +119,7 @@ export class TrainingSessionsAdminPageComponent implements OnInit, AfterViewInit
   }
 
   dateLabel(value: string): string {
-    return formatTrainingDate(parseTrainingDate(value)) || value || '—';
+    return value || '—';
   }
 
   timeLabel(row: { StartTime?: string; EndTime?: string }): string {

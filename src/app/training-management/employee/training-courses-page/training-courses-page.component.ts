@@ -5,7 +5,7 @@ import { takeUntil } from 'rxjs/operators';
 import { TrainingCourseSummary } from '../../models';
 import { TrainingManagementApiService } from '../../services/training-management-api.service';
 import { httpFailureMessage, trainingErrorMessage } from '../../utils/training-error-message.util';
-import { formatTrainingDate, parseTrainingDate } from '../../utils/training-date.util';
+import { parseTrainingDate } from '../../utils/training-date.util';
 import { formatDurationHoursLabel } from '../../utils/training-duration.util';
 
 export interface CourseCardVm {
@@ -270,10 +270,7 @@ export class TrainingCoursesPageComponent implements OnInit, OnDestroy {
       course.UpcomingSessionsCount != null
         ? `${course.UpcomingSessionsCount} מועדים קרובים`
         : 'מועדים יוצגו בפרטי הקורס';
-    const nearest =
-      formatTrainingDate(parseTrainingDate(course.NearestSessionDate)) ||
-      course.NearestSessionDate ||
-      '';
+    const nearest = course.NearestSessionDate || '';
     const nearestLabel = nearest
       ? `מועד קרוב: ${nearest}${course.NearestSessionLocation ? ' · ' + course.NearestSessionLocation : ''}`
       : '';

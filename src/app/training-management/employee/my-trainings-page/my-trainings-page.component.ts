@@ -10,7 +10,7 @@ import {
 } from '../../models';
 import { TrainingManagementApiService } from '../../services/training-management-api.service';
 import { httpFailureMessage, trainingErrorMessage } from '../../utils/training-error-message.util';
-import { formatTrainingDate, formatTrainingTimeLabel, parseTrainingDate } from '../../utils/training-date.util';
+import { formatTrainingTimeLabel, parseTrainingDate } from '../../utils/training-date.util';
 import {
   CancellationConfirmDialogComponent,
   CancellationConfirmDialogData,
@@ -207,10 +207,8 @@ export class MyTrainingsPageComponent implements OnInit, OnDestroy {
   }
 
   private toVm(item: TrainingRegistrationSummary): RegistrationCardVm {
-    const dateLabel =
-      formatTrainingDate(parseTrainingDate(item.SessionDate)) || item.SessionDate || '';
-    const registeredLabel =
-      formatTrainingDate(parseTrainingDate(item.RegisteredAt)) || item.RegisteredAt || '';
+    const dateLabel = item.SessionDate || '';
+    const registeredLabel = item.RegisteredAt || '';
     const canCancel =
       item.Status === TrainingRegistrationStatus.Registered &&
       item.AttendanceStatus !== 1 &&

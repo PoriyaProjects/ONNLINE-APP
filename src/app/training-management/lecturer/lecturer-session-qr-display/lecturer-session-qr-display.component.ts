@@ -9,7 +9,7 @@ import {
   LecturerAttendanceSummary,
   summarizeLecturerAttendance,
 } from '../../utils/lecturer-attendance-summary.util';
-import { formatTrainingDate, formatTrainingDateTime, formatTrainingTimeLabel, parseTrainingDate } from '../../utils/training-date.util';
+import { formatTrainingTimeLabel, parseTrainingDate } from '../../utils/training-date.util';
 import { httpFailureMessage, trainingErrorMessage } from '../../utils/training-error-message.util';
 import { buildTrainingAttendanceQrPayload } from '../../utils/training-qr-payload.util';
 
@@ -214,7 +214,7 @@ export class LecturerSessionQrDisplayComponent implements OnInit, OnDestroy {
   }
 
   dateLabel(v: string | null | undefined): string {
-    return formatTrainingDate(parseTrainingDate(v)) || v || '—';
+    return v || '—';
   }
 
   timeRangeLabel(start: string | null | undefined, end: string | null | undefined): string {
@@ -268,7 +268,7 @@ export class LecturerSessionQrDisplayComponent implements OnInit, OnDestroy {
           return;
         }
         this.summary = summarizeLecturerAttendance(result.Data || []);
-        this.lastRefreshLabel = formatTrainingDateTime(new Date()) || '';
+        this.lastRefreshLabel = new Date().toLocaleString('he-IL');
       });
   }
 

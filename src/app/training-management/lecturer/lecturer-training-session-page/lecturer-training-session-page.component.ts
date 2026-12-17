@@ -14,7 +14,7 @@ import {
   LecturerAttendanceSummary,
   summarizeLecturerAttendance,
 } from '../../utils/lecturer-attendance-summary.util';
-import { formatTrainingDate, formatTrainingDateTime, formatTrainingTimeLabel, parseTrainingDate } from '../../utils/training-date.util';
+import { formatTrainingTimeLabel } from '../../utils/training-date.util';
 import { httpFailureMessage, trainingErrorMessage } from '../../utils/training-error-message.util';
 import {
   canCloseAttendanceWindow,
@@ -139,7 +139,7 @@ export class LecturerTrainingSessionPageComponent implements OnInit, OnDestroy {
           this.rows = result.Data || [];
           this.summary = summarizeLecturerAttendance(this.rows);
           this.applyFilter();
-          this.lastRefreshLabel = formatTrainingDateTime(new Date()) || '';
+          this.lastRefreshLabel = new Date().toLocaleString('he-IL');
         },
         () => {
           this.loading = false;
@@ -186,7 +186,7 @@ export class LecturerTrainingSessionPageComponent implements OnInit, OnDestroy {
   }
 
   dateLabel(v: string | null | undefined): string {
-    return formatTrainingDate(parseTrainingDate(v)) || v || '—';
+    return v || '—';
   }
 
   sessionTimeRange(): string {
@@ -220,7 +220,7 @@ export class LecturerTrainingSessionPageComponent implements OnInit, OnDestroy {
     if (!this.session || this.busy || !this.canOpen) {
       return;
     }
-    const now = formatTrainingDateTime(new Date()) || '';
+    const now = new Date().toLocaleString('he-IL');
     const ref = this.dialog.open(OpenAttendanceDialogComponent, {
       width: '440px',
       direction: 'rtl',
@@ -420,7 +420,7 @@ export class LecturerTrainingSessionPageComponent implements OnInit, OnDestroy {
         this.rows = result.Data || [];
         this.summary = summarizeLecturerAttendance(this.rows);
         this.applyFilter();
-        this.lastRefreshLabel = formatTrainingDateTime(new Date()) || '';
+        this.lastRefreshLabel = new Date().toLocaleString('he-IL');
       });
   }
 

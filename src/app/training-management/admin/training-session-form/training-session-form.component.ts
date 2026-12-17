@@ -8,7 +8,7 @@ import { takeUntil } from 'rxjs/operators';
 import { TrainingCourseStatus, TrainingCourseSummary, TrainingSessionStatus } from '../../models';
 import { TrainingManagementApiService } from '../../services/training-management-api.service';
 import { httpFailureMessage, trainingErrorMessage } from '../../utils/training-error-message.util';
-import { normalizeTrainingDateTimeLocal, normalizeTrainingTimeOfDay, TRAINING_TIME_24H_PATTERN } from '../../utils/training-date.util';
+import { normalizeTrainingTimeOfDay, TRAINING_TIME_24H_PATTERN } from '../../utils/training-date.util';
 import { ConfirmationDialogService } from '../../../confirmation-dialog/confirmation-dialog.service';
 
 /** Display/parse dates as dd/MM/yyyy in this form's datepickers. */
@@ -50,54 +50,6 @@ function endAfterStart(group: AbstractControl): ValidationErrors | null {
   return end > start ? null : { endBeforeStart: true };
 }
 
-/** Parse API `yyyy-MM-dd` / datetime into a local Date for the picker. */
-function toPickerDate(value: string | null | undefined): Date | null {
-  if (!value) {
-    return null;
-  }
-  const s = String(value).trim();
-  const m = /^(\d{4})-(\d{2})-(\d{2})/.exec(s);
-  if (m) {
-    const d = new Date(Number(m[1]), Number(m[2]) - 1, Number(m[3]));
-    return Number.isNaN(d.getTime()) ? null : d;
-  }
-  const d = new Date(s);
-  return Number.isNaN(d.getTime()) ? null : d;
-}
-
-/** Wire date as `yyyy-MM-dd`. */
-function toWireDate(value: Date | null | undefined): string {
-  if (!value || Number.isNaN(value.getTime())) {
-    return '';
-  }
-  const y = value.getFullYear();
-  const m = String(value.getMonth() + 1).padStart(2, '0');
-  const d = String(value.getDate()).padStart(2, '0');
-  return `${y}-${m}-${d}`;
-}
-
-/** Combine picker date + HH:mm → `yyyy-MM-ddTHH:mm`. */
-function combineDateAndTime(date: Date | null | undefined, time: string | null | undefined): string {
-  const d = toWireDate(date);
-  const t = normalizeTrainingTimeOfDay(time);
-  if (!d || !t) {
-    return '';
-  }
-  return `${d}T${t}`;
-}
-
-function splitDateTimeLocal(value: string | null | undefined): { date: Date | null; time: string } {
-  const normalized = normalizeTrainingDateTimeLocal(value);
-  if (!normalized) {
-    return { date: null, time: '' };
-  }
-  const [datePart, timePart] = normalized.split('T');
-  return {
-    date: toPickerDate(datePart),
-    time: normalizeTrainingTimeOfDay(timePart),
-  };
-}
-
 @Component({
   selector: 'app-training-session-form',
   templateUrl: './training-session-form.component.html',
@@ -125,7 +77,8 @@ export class TrainingSessionFormComponent implements OnInit, OnDestroy {
     private route: ActivatedRoute,
     private router: Router,
     private snackBar: MatSnackBar,
-    private confirm: ConfirmationDialogService
+    private confirm: ConfirmationDialogService,
+    private dateAdapter: DateAdapter<Date>
   ) {
     this.form = this.fb.group(
       {
@@ -187,17 +140,19 @@ export class TrainingSessionFormComponent implements OnInit, OnDestroy {
             return;
           }
           this.registeredCount = s.RegisteredCount || 0;
-          const regClose = splitDateTimeLocal(s.RegistrationCloseAt);
+          const closeParts = String(s.RegistrationCloseAt || '').trim().split(/[ T]/);
           this.form.patchValue({
             CourseId: s.CourseId,
-            SessionDate: toPickerDate(s.SessionDate),
+            SessionDate: this.dateAdapter.parse(String(s.SessionDate || '').trim(), 'dd/MM/yyyy'),
             StartTime: normalizeTrainingTimeOfDay(s.StartTime),
             EndTime: normalizeTrainingTimeOfDay(s.EndTime),
             Location: s.Location || '',
             LecturerEmployeeID: s.LecturerEmployeeID,
             Capacity: s.Capacity,
-            RegistrationCloseDate: regClose.date,
-            RegistrationCloseTime: regClose.time,
+            RegistrationCloseDate: closeParts[0]
+              ? this.dateAdapter.parse(closeParts[0], 'dd/MM/yyyy')
+              : null,
+            RegistrationCloseTime: normalizeTrainingTimeOfDay(closeParts[1]),
           });
           this.form.markAsPristine();
         },
@@ -229,18 +184,20 @@ export class TrainingSessionFormComponent implements OnInit, OnDestroy {
       return;
     }
     const v = this.form.value;
+    const closeDate = this.dateAdapter.format(v.RegistrationCloseDate, 'dd/MM/yyyy');
+    const closeTime = normalizeTrainingTimeOfDay(v.RegistrationCloseTime);
     this.saving = true;
     this.api
       .saveSession({
         Id: this.isEdit ? this.sessionId : null,
         CourseId: Number(v.CourseId),
-        SessionDate: toWireDate(v.SessionDate),
+        SessionDate: this.dateAdapter.format(v.SessionDate, 'dd/MM/yyyy'),
         StartTime: normalizeTrainingTimeOfDay(v.StartTime),
         EndTime: normalizeTrainingTimeOfDay(v.EndTime),
         Location: v.Location,
         LecturerEmployeeID: v.LecturerEmployeeID,
         Capacity: Number(v.Capacity),
-        RegistrationCloseAt: combineDateAndTime(v.RegistrationCloseDate, v.RegistrationCloseTime),
+        RegistrationCloseAt: closeTime ? `${closeDate} ${closeTime}` : closeDate,
         Status: TrainingSessionStatus.Open,
         ActingEmployeeID: '',
       })

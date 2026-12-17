@@ -14,7 +14,6 @@ import {
 } from '../../models';
 import { ConfirmationDialogService } from '../../../confirmation-dialog/confirmation-dialog.service';
 import { TrainingManagementApiService } from '../../services/training-management-api.service';
-import { formatTrainingDate, parseTrainingDate } from '../../utils/training-date.util';
 import { httpFailureMessage, trainingErrorMessage } from '../../utils/training-error-message.util';
 
 /** Hebrew labels for notification types (Phase 7 ops). */
@@ -194,7 +193,7 @@ export class TrainingOperationsErrorsPageComponent implements OnInit, OnDestroy 
     if (!value) {
       return '—';
     }
-    return formatTrainingDate(parseTrainingDate(value)) || value;
+    return value;
   }
 
   certificateStatusLabel(status: number): string {
