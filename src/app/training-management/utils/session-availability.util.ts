@@ -1,4 +1,5 @@
 import { TrainingSessionStatus } from '../models';
+import { parseTrainingDate } from './training-date.util';
 
 export type SessionAvailabilityKind =
   | 'available'
@@ -67,8 +68,8 @@ export function buildSessionAvailability(input: {
   }
 
   const now = input.now || new Date();
-  const closeAt = input.RegistrationCloseAt ? new Date(input.RegistrationCloseAt) : null;
-  if (closeAt && !Number.isNaN(closeAt.getTime()) && closeAt.getTime() <= now.getTime()) {
+  const closeAt = parseTrainingDate(input.RegistrationCloseAt);
+  if (closeAt && closeAt.getTime() <= now.getTime()) {
     return {
       kind: 'closed',
       labelHe: 'מועד הרישום הסתיים',

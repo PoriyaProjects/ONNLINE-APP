@@ -49,7 +49,7 @@
       </ng-container>
       <ng-container matColumnDef="SessionDate">
         <th mat-header-cell *matHeaderCellDef mat-sort-header>תאריך</th>
-        <td mat-cell *matCellDef="let row">{{ dateLabel(row.SessionDate) }}</td>
+        <td mat-cell *matCellDef="let row">{{ row.SessionDate }}</td>
       </ng-container>
       <ng-container matColumnDef="time">
         <th mat-header-cell *matHeaderCellDef>שעות</th>
@@ -69,7 +69,7 @@
       </ng-container>
       <ng-container matColumnDef="RegistrationCloseAt">
         <th mat-header-cell *matHeaderCellDef>סגירת רישום</th>
-        <td mat-cell *matCellDef="let row">{{ dateLabel(row.RegistrationCloseAt) }}</td>
+        <td mat-cell *matCellDef="let row">{{ row.RegistrationCloseAt }}</td>
       </ng-container>
       <ng-container matColumnDef="Status">
         <th mat-header-cell *matHeaderCellDef>סטטוס</th>

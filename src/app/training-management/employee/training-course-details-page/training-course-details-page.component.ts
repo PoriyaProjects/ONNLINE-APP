@@ -15,7 +15,7 @@ import {
   SessionAvailabilityView,
 } from '../../utils/session-availability.util';
 import { httpFailureMessage, trainingErrorMessage } from '../../utils/training-error-message.util';
-import { formatTrainingDate, formatTrainingTimeLabel, parseTrainingDate } from '../../utils/training-date.util';
+import { formatTrainingTimeLabel, parseTrainingDate } from '../../utils/training-date.util';
 import { minutesToHours } from '../../utils/training-duration.util';
 import {
   RegistrationConfirmDialogComponent,
@@ -239,11 +239,8 @@ export class TrainingCourseDetailsPageComponent implements OnInit, OnDestroy {
   }
 
   private toRow(session: TrainingSessionSummary): SessionRowVm {
-    const dateLabel =
-      formatTrainingDate(parseTrainingDate(session.SessionDate)) || session.SessionDate;
-    const closeLabel =
-      formatTrainingDate(parseTrainingDate(session.RegistrationCloseAt)) ||
-      session.RegistrationCloseAt;
+    const dateLabel = session.SessionDate || '';
+    const closeLabel = session.RegistrationCloseAt || '';
     const availability = buildSessionAvailability({
       Status: session.Status,
       AvailablePlaces: session.AvailablePlaces,
