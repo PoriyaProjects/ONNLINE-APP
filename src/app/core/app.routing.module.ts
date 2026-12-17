@@ -429,6 +429,7 @@ const routes: Routes = [
   { path: "hospital-current-patients-dashb", loadChildren: () => import("../hospital-current-patients-dashboard/hospital-current-patients-dashboard.module").then(m => m.HospitalCurrentPatientsDashboardModule) },
   { path: "current-employees-dashboard", loadChildren: () => import("../current-employees-dashboard/current-employees-dashboard.module").then(m => m.CurrentEmployeesDashboardModule) },
   { path: "emergency-infrastructure-dashboard", loadChildren: () => import("../emergency-infrastructure-dashboard/emergency-infrastructure-dashboard.module").then(m => m.EmergencyInfrastructureDashboardModule) },
+  { path: "emergency-reports", loadChildren: () => import("../emergency-reports/emergency-reports.module").then(m => m.EmergencyReportsModule) },
   { path: "hospital-roomtime-dashb", component: RoomTimeDashboardComponent },
   { path: "hospital-roomtimen-dashb", component: RoomTimeNDashboardComponent },
   { path: "hospital-roomtimert-dashb", component: RoomTimeRTDashboardComponent },

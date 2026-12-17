@@ -1,0 +1,21 @@
+<div class="home" dir="rtl">
+  <header class="home-header">
+    <mat-icon>local_hospital</mat-icon>
+    <div>
+      <h1>מערכת דיווחי חירום</h1>
+      <p>בחירת דיווח למרכז רפואי צפון פדה</p>
+    </div>
+  </header>
+
+  <div class="card-grid">
+    <a class="report-card" *ngFor="let card of cards" [routerLink]="card.route">
+      <span class="icon-wrap"><mat-icon>{{ card.icon }}</mat-icon></span>
+      <h2>{{ card.title }}</h2>
+      <p>{{ card.description }}</p>
+      <span class="open-link">
+        מעבר לדיווח
+        <mat-icon>chevron_left</mat-icon>
+      </span>
+    </a>
+  </div>
+</div>

@@ -1,0 +1,106 @@
+<div class="bp-page" dir="rtl">
+  <mat-toolbar color="primary" class="bp-toolbar">
+    <a mat-button routerLink="/emergency-reports" class="back-link">
+      <mat-icon>arrow_forward</mat-icon>
+      דיווחי חירום
+    </a>
+    <span class="bp-title">מוצרי דם</span>
+  </mat-toolbar>
+
+  <div class="bp-body">
+    <form [formGroup]="form" (ngSubmit)="save()" novalidate>
+      <section class="bp-section" *ngFor="let group of groups">
+        <h2>{{ group.title }}</h2>
+        <div class="product-grid">
+          <mat-card class="bp-card" *ngFor="let item of group.items" [formGroupName]="item.code">
+            <h3>{{ item.label }}</h3>
+            <div class="qty-row">
+              <mat-form-field appearance="outline">
+                <mat-label>כמות זמינה</mat-label>
+                <input matInput type="number" step="1" formControlName="ActualQty" dir="ltr">
+                <mat-error *ngIf="invalid(item.code, 'ActualQty')">מספר שלם גדול מ-0</mat-error>
+              </mat-form-field>
+              <mat-form-field appearance="outline">
+                <mat-label>צריכה יומית ממוצעת</mat-label>
+                <input matInput type="number" step="any" formControlName="AvgDailyCons" dir="ltr">
+                <mat-hint>לא זמין: -9999</mat-hint>
+                <mat-error *ngIf="invalid(item.code, 'AvgDailyCons')">מספר אי-שלילי או -9999</mat-error>
+              </mat-form-field>
+            </div>
+          </mat-card>
+        </div>
+      </section>
+
+      <div class="save-bar">
+        <button mat-flat-button color="primary" type="submit" [disabled]="saving">
+          <mat-icon>save</mat-icon>
+          {{ saving ? 'שומר...' : 'שמירה' }}
+        </button>
+        <button mat-stroked-button type="button" (click)="exportXml()" [disabled]="!canExportXml">
+          <mat-icon>get_app</mat-icon>
+          ייצוא XML
+        </button>
+      </div>
+    </form>
+
+    <section class="bp-section history-section">
+      <div class="section-head">
+        <h2><mat-icon>history</mat-icon> היסטוריית דיווחים</h2>
+        <button mat-stroked-button type="button" (click)="loadHistory()" [disabled]="historyLoading">
+          <mat-icon>refresh</mat-icon>
+          רענון
+        </button>
+      </div>
+
+      <mat-card class="bp-card history-card">
+        <div class="center" *ngIf="historyLoading || detailLoading">
+          <mat-spinner diameter="36"></mat-spinner>
+        </div>
+        <p class="empty" *ngIf="!historyLoading && history.length === 0">אין דיווחים להצגה</p>
+        <div class="table-wrap" *ngIf="!historyLoading && history.length > 0">
+          <table mat-table [dataSource]="history" class="history-table">
+            <ng-container matColumnDef="ReportID">
+              <th mat-header-cell *matHeaderCellDef>מספר דיווח</th>
+              <td mat-cell *matCellDef="let row">{{ row.ReportID }}</td>
+            </ng-container>
+            <ng-container matColumnDef="InstituteName">
+              <th mat-header-cell *matHeaderCellDef>מוסד</th>
+              <td mat-cell *matCellDef="let row">{{ row.InstituteName }}</td>
+            </ng-container>
+            <ng-container matColumnDef="ReportDateTime">
+              <th mat-header-cell *matHeaderCellDef>תאריך דיווח</th>
+              <td mat-cell *matCellDef="let row">{{ row.displayDate }}</td>
+            </ng-container>
+            <ng-container matColumnDef="CreatedBy">
+              <th mat-header-cell *matHeaderCellDef>נוצר על ידי</th>
+              <td mat-cell *matCellDef="let row">{{ row.CreatedBy }}</td>
+            </ng-container>
+            <tr mat-header-row *matHeaderRowDef="historyColumns"></tr>
+            <tr mat-row *matRowDef="let row; columns: historyColumns"
+                (click)="openReport(row)"
+                [class.selected]="selected?.ReportID === row.ReportID"></tr>
+          </table>
+        </div>
+
+        <div class="detail" *ngIf="selected">
+          <div class="detail-head">
+            <h3>דיווח {{ selected.ReportID }}</h3>
+            <div>
+              <button mat-stroked-button type="button" (click)="exportSelected()">ייצוא דיווח שמור</button>
+              <button mat-icon-button type="button" (click)="closeDetails()" aria-label="סגירה">
+                <mat-icon>close</mat-icon>
+              </button>
+            </div>
+          </div>
+          <div class="detail-grid">
+            <div *ngFor="let item of products">
+              <strong>{{ item.label }}</strong>
+              <span>כמות: {{ line(selected, item.code).qty }}</span>
+              <span>צריכה: {{ line(selected, item.code).cons }}</span>
+            </div>
+          </div>
+        </div>
+      </mat-card>
+    </section>
+  </div>
+</div>

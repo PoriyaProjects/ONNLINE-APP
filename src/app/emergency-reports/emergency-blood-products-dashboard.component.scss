@@ -1,0 +1,208 @@
+:host {
+  display: block;
+  width: 100%;
+  overflow-x: hidden;
+}
+
+.bp-page {
+  direction: rtl;
+  width: 100%;
+  overflow-x: hidden;
+  background: #f4f6f8;
+  color: rgba(0, 0, 0, 0.87);
+  font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+}
+
+.bp-toolbar {
+  display: flex;
+  justify-content: center;
+  position: relative;
+}
+
+.back-link {
+  position: absolute;
+  inset-inline-start: 0.5rem;
+  color: #fff;
+}
+
+.bp-title {
+  font-size: 1.2rem;
+  font-weight: 600;
+}
+
+.bp-body {
+  box-sizing: border-box;
+  width: 100%;
+  max-width: 1200px;
+  margin: 0 auto;
+  padding: 1rem 1.25rem 2.5rem;
+}
+
+.bp-section {
+  display: block;
+  clear: both;
+  width: 100%;
+  margin-top: 1.25rem;
+
+  h2 {
+    display: flex;
+    align-items: center;
+    gap: 0.4rem;
+    width: 100%;
+    margin: 0 0 0.75rem;
+    font-size: 1.05rem;
+    font-weight: 600;
+  }
+}
+
+.section-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  margin-bottom: 0.75rem;
+
+  h2 {
+    margin: 0;
+    width: auto;
+  }
+}
+
+:host ::ng-deep .bp-card.mat-card {
+  float: none !important;
+  display: block;
+  box-sizing: border-box;
+  width: 100% !important;
+  max-width: 100%;
+  margin: 0;
+  padding: 0.85rem 1rem 0.35rem;
+}
+
+.product-grid,
+.qty-row,
+.detail-grid {
+  display: grid;
+  width: 100%;
+  gap: 0.75rem;
+  min-width: 0;
+}
+
+.product-grid {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.qty-row {
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+}
+
+.detail-grid {
+  grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+  margin: 0.5rem 0 0.75rem;
+
+  div {
+    display: flex;
+    flex-direction: column;
+    gap: 0.15rem;
+    padding: 0.55rem 0.7rem;
+    background: #fafafa;
+    border-radius: 8px;
+  }
+
+  span {
+    font-size: 0.85rem;
+    color: rgba(0, 0, 0, 0.7);
+  }
+}
+
+@media (min-width: 900px) {
+  .product-grid {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  }
+}
+
+.bp-card h3 {
+  margin: 0 0 0.5rem;
+  font-size: 1rem;
+}
+
+.bp-card mat-form-field {
+  width: 100%;
+}
+
+.save-bar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+  margin-top: 1rem;
+
+  button mat-icon {
+    margin-inline-end: 0.35rem;
+  }
+}
+
+.history-card {
+  padding-bottom: 0.75rem;
+}
+
+.table-wrap {
+  width: 100%;
+  overflow-x: auto;
+}
+
+.history-table {
+  width: 100%;
+}
+
+:host ::ng-deep .history-table th.mat-header-cell,
+:host ::ng-deep .history-table td.mat-cell {
+  padding: 12px 16px !important;
+  text-align: right !important;
+}
+
+tr.mat-row {
+  cursor: pointer;
+}
+
+tr.mat-row.selected {
+  background: #e3f2fd;
+}
+
+.center,
+.empty {
+  display: flex;
+  justify-content: center;
+  padding: 1.25rem 0;
+}
+
+.empty {
+  margin: 0;
+  color: rgba(0, 0, 0, 0.6);
+}
+
+.detail-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  margin-top: 0.5rem;
+
+  h3 {
+    margin: 0;
+  }
+}
+
+@media (max-width: 720px) {
+  .qty-row {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .bp-body {
+    padding: 0.75rem;
+  }
+
+  .section-head,
+  .detail-head {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+}
