@@ -1929,6 +1929,8 @@ BEGIN
 
         SELECT
             cert.Id, cert.CertificateNumber, cert.EmployeeID, dbo.fn_Training_EmpName(cert.EmployeeID) AS EmployeeFullName,
+            NULLIF(LTRIM(RTRIM(ISNULL(emp.FirstNameEng, N'') + N' ' + ISNULL(emp.LastNameEng, N''))), N'') AS EmployeeFullNameEn,
+            emp.JobTitleID, emp.Gender,
             cert.CourseId, c.Name AS CourseName, cert.SessionId,
             CONVERT(NVARCHAR(30), s.SessionDate, 23) AS SessionDate,
             CONVERT(NVARCHAR(30), cert.IssuedAt, 126) AS IssuedAt,
@@ -1938,6 +1940,12 @@ BEGIN
         FROM dbo.TrainingCertificates cert
         INNER JOIN dbo.TrainingCourses c ON c.Id = cert.CourseId
         INNER JOIN dbo.TrainingCourseSessions s ON s.Id = cert.SessionId
+        OUTER APPLY (
+            SELECT TOP 1 e.FirstNameEng, e.LastNameEng, e.JobTitleID, e.Gender
+            FROM NAMER.dbo.EP_Employees e
+            WHERE e.EmployeeID = cert.EmployeeID
+            ORDER BY CASE WHEN e.EndWorkDate IS NULL THEN 0 ELSE 1 END, e.RowID DESC
+        ) emp
         WHERE cert.EmployeeID = @EmployeeID AND cert.Status <> 0
         ORDER BY cert.Id DESC;
 
@@ -2895,6 +2903,8 @@ BEGIN
             SELECT
                 cert.Id AS CertificateId, cert.CertificateNumber, cert.EmployeeID,
                 dbo.fn_Training_EmpName(cert.EmployeeID) AS EmployeeFullName,
+                NULLIF(LTRIM(RTRIM(ISNULL(e.FirstNameEng, N'') + N' ' + ISNULL(e.LastNameEng, N''))), N'') AS EmployeeFullNameEn,
+                e.JobTitleID, e.Gender,
                 e.DepartnentCode AS DepartmentCode, d.DepartnentDescripton AS DepartmentName,
                 sek.EmployeeSektorDescription AS EmployeeSektorDescription,
                 c.Name AS CourseName,

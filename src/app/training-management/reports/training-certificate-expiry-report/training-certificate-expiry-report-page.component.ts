@@ -105,6 +105,9 @@ export class TrainingCertificateExpiryReportPageComponent implements OnInit, OnD
         ActingEmployeeID: '',
         HtmlContent: buildCertificateHtml({
           EmployeeFullName: row.EmployeeFullName,
+          EmployeeFullNameEn: row.EmployeeFullNameEn,
+          JobTitleID: row.JobTitleID,
+          Gender: row.Gender,
           EmployeeID: row.EmployeeID,
           CourseName: row.CourseName,
           SessionDate: row.IssuedAt || row.ExpiresAt,

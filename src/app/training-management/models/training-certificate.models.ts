@@ -12,6 +12,9 @@ export interface TrainingCertificateSummary {
   CertificateNumber: string;
   EmployeeID: string;
   EmployeeFullName?: string | null;
+  EmployeeFullNameEn?: string | null;
+  JobTitleID?: number | null;
+  Gender?: string | null;
   CourseId: number;
   CourseName: string;
   SessionId: number;
