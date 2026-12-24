@@ -72,7 +72,7 @@ export class EmergencyInfrastructureDashboardComponent implements OnInit {
   form: FormGroup;
   history: EmergencyInfrastructureHistoryRow[] = [];
   selected: EmergencyInfrastructureHistoryRow | null = null;
-  saving = false;
+  savingKey: EmergencyResourceKey | null = null;
   historyLoading = false;
   private lastSavedReport: EmergencyInfrastructureReportDto | null = null;
 
@@ -109,35 +109,60 @@ export class EmergencyInfrastructureDashboardComponent implements OnInit {
     );
   }
 
-  save(): void {
-    if (this.form.invalid) {
-      this.form.markAllAsTouched();
-      this.notify('יש להשלים כמויות ושאלת מחסור לכל פריט');
+  saveResource(key: EmergencyResourceKey, label: string): void {
+    const group = this.form.get(key) as FormGroup;
+    if (!group || group.invalid) {
+      if (group) {
+        group.markAllAsTouched();
+      }
+      this.notify('יש להשלים כמויות ושאלת מחסור עבור ' + label);
       return;
     }
-    const report = this.toDto();
-    this.saving = true;
-    this.api.saveReport(report).subscribe(
+    const item = group.getRawValue();
+    const resource = {
+      ActualQty: Number(item.ActualQty),
+      AvgDailyCons: Number(item.AvgDailyCons),
+      Shortage: item.Shortage === true,
+      Remarks: item.Remarks == null ? '' : String(item.Remarks),
+    };
+    this.savingKey = key;
+    this.api.saveResource(
+      INSTITUTE_ID,
+      INSTITUTE_NAME,
+      stored('loginUserName') || `${stored('FirstName')} ${stored('LastName')}`.trim(),
+      key,
+      resource,
+    ).subscribe(
       (reportId) => {
-        this.saving = false;
+        this.savingKey = null;
         if (!isFinite(reportId)) {
-          this.notify('השמירה נכשלה', 5000);
+          this.notify(label + ': השמירה נכשלה', 5000);
           return;
         }
-        this.lastSavedReport = report;
-        this.notify(`הדיווח נשמר. מספר דיווח: ${reportId}`);
-        this.clearResources();
+        this.rememberResource(key, resource);
+        this.notify(label + ' נשמר. מספר דיווח: ' + reportId);
         this.loadHistory();
       },
       (err) => {
-        this.saving = false;
-        this.notify(this.errorText(err, 'השמירה נכשלה'), 6000);
+        this.savingKey = null;
+        this.notify(label + ': ' + this.errorText(err, 'השמירה נכשלה'), 6000);
       },
     );
   }
 
+  private rememberResource(key: EmergencyResourceKey, resource: EmergencyInfrastructureReportDto[EmergencyResourceKey]): void {
+    if (!this.lastSavedReport) {
+      this.lastSavedReport = {
+        InstituteID: INSTITUTE_ID,
+        InstituteDesc: INSTITUTE_NAME,
+        CreatedBy: stored('loginUserName') || `${stored('FirstName')} ${stored('LastName')}`.trim(),
+      } as EmergencyInfrastructureReportDto;
+    }
+    this.lastSavedReport[key] = resource;
+  }
+
   get canExportXml(): boolean {
-    return this.form.valid || this.lastSavedReport != null;
+    return this.form.valid || this.hasAllResources(this.lastSavedReport);
   }
 
   exportXml(): void {
@@ -192,15 +217,11 @@ export class EmergencyInfrastructureDashboardComponent implements OnInit {
     return dto;
   }
 
-  private clearResources(): void {
-    RESOURCE_KEYS.forEach((key) => {
-      this.form.get(key).reset({
-        ActualQty: null,
-        AvgDailyCons: null,
-        Shortage: null,
-        Remarks: '',
-      });
-    });
+  private hasAllResources(report: EmergencyInfrastructureReportDto | null): boolean {
+    if (!report) {
+      return false;
+    }
+    return RESOURCE_KEYS.every((key) => !!report[key]);
   }
 
   private downloadXml(xml: string, fileName: string): void {

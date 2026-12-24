@@ -6,6 +6,8 @@ import { environment } from 'src/environments/environment';
 import {
   EmergencyInfrastructureHistoryRow,
   EmergencyInfrastructureReportDto,
+  EmergencyInfrastructureResourceDto,
+  EmergencyResourceKey,
 } from './emergency-infrastructure.models';
 
 const BASE_URL = (environment.url || '').replace(/\/?$/, '/');
@@ -105,6 +107,27 @@ export class EmergencyInfrastructureService {
   saveReport(report: EmergencyInfrastructureReportDto): Observable<number> {
     return this.http
       .post(`${BASE_URL}SaveEmergencyInfrastructureReport`, { report }, { headers: JSON_HEADERS })
+      .pipe(
+        map((response) => Number(unwrap<unknown>(response))),
+        catchError(asmxError),
+      );
+  }
+
+  saveResource(
+    instituteId: string,
+    instituteDesc: string,
+    createdBy: string,
+    resourceKey: EmergencyResourceKey,
+    resource: EmergencyInfrastructureResourceDto,
+  ): Observable<number> {
+    return this.http
+      .post(`${BASE_URL}SaveEmergencyInfrastructureResource`, {
+        instituteId,
+        instituteDesc,
+        createdBy,
+        resourceKey,
+        resource,
+      }, { headers: JSON_HEADERS })
       .pipe(
         map((response) => Number(unwrap<unknown>(response))),
         catchError(asmxError),

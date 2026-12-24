@@ -146,6 +146,14 @@ form,
   font-size: 0.75rem;
 }
 
+.card-save {
+  margin: 0.35rem 0 0.75rem;
+
+  mat-icon {
+    margin-inline-end: 0.35rem;
+  }
+}
+
 .save-bar {
   display: flex;
   flex-wrap: wrap;

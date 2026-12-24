@@ -7,7 +7,7 @@
   </mat-toolbar>
 
   <div class="ei-body">
-    <form [formGroup]="form" (ngSubmit)="save()" novalidate>
+    <form [formGroup]="form" novalidate>
       <section class="ei-section">
         <h2><mat-icon>inventory</mat-icon> מלאים ומשאבים מתכלים</h2>
         <div class="resource-grid">
@@ -39,6 +39,12 @@
               <mat-label>הערות</mat-label>
               <textarea matInput rows="2" formControlName="Remarks"></textarea>
             </mat-form-field>
+            <button mat-flat-button color="primary" type="button" class="card-save"
+                    (click)="saveResource(item.key, item.label)"
+                    [disabled]="!!savingKey">
+              <mat-icon>save</mat-icon>
+              {{ savingKey === item.key ? 'שומר...' : 'שמירה' }}
+            </button>
           </mat-card>
         </div>
       </section>
@@ -74,15 +80,17 @@
               <mat-label>הערות</mat-label>
               <textarea matInput rows="2" formControlName="Remarks"></textarea>
             </mat-form-field>
+            <button mat-flat-button color="primary" type="button" class="card-save"
+                    (click)="saveResource(item.key, item.label)"
+                    [disabled]="!!savingKey">
+              <mat-icon>save</mat-icon>
+              {{ savingKey === item.key ? 'שומר...' : 'שמירה' }}
+            </button>
           </mat-card>
         </div>
       </section>
 
       <div class="save-bar">
-        <button mat-flat-button color="primary" type="submit" [disabled]="saving">
-          <mat-icon>save</mat-icon>
-          {{ saving ? 'שומר...' : 'שמירה' }}
-        </button>
         <button mat-stroked-button type="button" (click)="exportXml()" [disabled]="!canExportXml">
           <mat-icon>get_app</mat-icon>
           ייצוא XML
