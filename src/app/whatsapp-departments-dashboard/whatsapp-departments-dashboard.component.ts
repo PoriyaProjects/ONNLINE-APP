@@ -6,12 +6,13 @@ import { environment } from 'src/environments/environment';
 import { HttpClient } from '@angular/common/http';
 import { Router } from '@angular/router';
 import { map, startWith } from 'rxjs/operators';
-import { Observable } from 'rxjs';
+import { forkJoin, Observable } from 'rxjs';
 import { ConfirmationDialogService } from '../confirmation-dialog/confirmation-dialog.service';
 import { MatDialog } from '@angular/material/dialog';
 import { DatePipe } from '@angular/common';
 import { MatSnackBar, MatSnackBarHorizontalPosition, MatSnackBarVerticalPosition } from '@angular/material/snack-bar';
 import jsPDF from 'jspdf';
+import * as XLSX from 'xlsx';
 
 @Component({
   selector: 'app-whatsapp-departments-dashboard',
@@ -35,6 +36,7 @@ export class WhatsappDepartmentsDashboardComponent implements OnInit, OnDestroy 
   contacts_filter = [];
   fixed_files_list = [];
   fixed_messages_list = [];
+  fixedMessagesFilter = '';
   unAnsweredConversations = [];
   selectedFile: File | null = null;
   unAnsweredConversations_filter = [];
@@ -53,9 +55,13 @@ export class WhatsappDepartmentsDashboardComponent implements OnInit, OnDestroy 
   services = [];
   loading_message = "";
   @ViewChild('fixedMessagesDialog', { static: true }) fixedMessagesDialog: TemplateRef<any>;
+  @ViewChild('redirectServiceDialog', { static: true }) redirectServiceDialog: TemplateRef<any>;
+  redirectServices = [];
+  redirectContact: any;
+  selectedRedirectService: any = null;
 
   unAnsweredPage = 1;
-  unAnsweredPageSize = 20;
+  unAnsweredPageSize = 200;
   unAnsweredTotal = 0;
   private usersRefreshTimer: ReturnType<typeof setTimeout> | null = null;
   private readonly usersRefreshMs = 5000;
@@ -66,6 +72,7 @@ export class WhatsappDepartmentsDashboardComponent implements OnInit, OnDestroy 
   statsRows: any[] = [];
   statsLoading = false;
   statsError = '';
+  statsExporting = false;
   private readonly hebrewMonths = [
     '', 'ינואר', 'פברואר', 'מרץ', 'אפריל', 'מאי', 'יוני',
     'יולי', 'אוגוסט', 'ספטמבר', 'אוקטובר', 'נובמבר', 'דצמבר'
@@ -112,16 +119,19 @@ export class WhatsappDepartmentsDashboardComponent implements OnInit, OnDestroy 
 
   get statsCaption(): string {
     const now = new Date();
-    if (this.statsView === 'year') {
-      return String(now.getFullYear());
-    }
-    return this.hebrewMonths[now.getMonth() + 1] + ' ' + now.getFullYear();
+    const period = this.statsView === 'year'
+      ? String(now.getFullYear())
+      : this.hebrewMonths[now.getMonth() + 1] + ' ' + now.getFullYear();
+    const serviceName = this.employee_service_action?.Service_Name;
+    return serviceName ? serviceName + ' · ' + period : period;
   }
 
   toggleStats(): void {
+    if (this.employee_service_action == undefined) {
+      return;
+    }
     this.showStats = !this.showStats;
     if (this.showStats) {
-      this.returnToHome();
       this.statsView = 'month';
       this.loadSessionStats();
     }
@@ -135,12 +145,62 @@ export class WhatsappDepartmentsDashboardComponent implements OnInit, OnDestroy 
     this.loadSessionStats();
   }
 
+  exportStatsExcel(): void {
+    if (this.statsLoading || this.statsError || this.statsExporting || this.employee_service_action == undefined) {
+      return;
+    }
+    this.statsExporting = true;
+    const serviceId = this.employee_service_action.Service_Order;
+    const request = (view: 'month' | 'year') => this.http.post(environment.url + 'GetDepartmentsWhatsAppSessionStats', {
+      view: view,
+      serviceId: serviceId
+    });
+    forkJoin([request('month'), request('year')]).subscribe({
+      next: (responses: any[]) => {
+        this.statsExporting = false;
+        const monthRows = this.readStatsRows(responses[0]);
+        const yearRows = this.readStatsRows(responses[1]);
+        if (!monthRows || !yearRows) {
+          alert('לא ניתן לייצא את נתוני השיחות.');
+          return;
+        }
+        const workbook = XLSX.utils.book_new();
+        workbook.Workbook = { Views: [{ RTL: true }] };
+        XLSX.utils.book_append_sheet(workbook, this.statsSheet(monthRows, 'תאריך'), 'חודש');
+        XLSX.utils.book_append_sheet(workbook, this.statsSheet(yearRows, 'חודש'), 'שנה');
+        const serviceName = String(this.employee_service_action.Service_Name || 'שירות').replace(/[\\/:*?"<>|]/g, ' ');
+        XLSX.writeFile(workbook, 'סטטיסטיקה ' + serviceName + '.xlsx');
+      },
+      error: () => {
+        this.statsExporting = false;
+        alert('לא ניתן לייצא את נתוני השיחות.');
+      }
+    });
+  }
+
+  private readStatsRows(response: any): any[] | null {
+    const rows = response && response['d'] !== undefined ? response['d'] : response;
+    if (!Array.isArray(rows) || rows.length === 0) {
+      return null;
+    }
+    return rows;
+  }
+
+  private statsSheet(rows: any[], periodHeader: string): XLSX.WorkSheet {
+    const data = [[periodHeader, 'שיחות שנפתחו', 'שיחות שנסגרו', 'ממוצע עד סגירה (שעות)']];
+    rows.forEach((row) => {
+      data.push([row.PeriodLabel, row.Opened, row.Closed, row.AverageHours || '—']);
+    });
+    return XLSX.utils.aoa_to_sheet(data);
+  }
+
   loadSessionStats(): void {
     this.statsLoading = true;
     this.statsError = '';
     this.http
       .post(environment.url + 'GetDepartmentsWhatsAppSessionStats', {
-        view: this.statsView
+        view: this.statsView,
+        serviceId: this.employee_service_action?.Service_Order
       })
       .subscribe({
         next: (response: any) => {
@@ -323,7 +383,7 @@ export class WhatsappDepartmentsDashboardComponent implements OnInit, OnDestroy 
           if (this.unAnsweredConversations.length == 0) this.loading_message = "לא נמצאו שיחות";
           else this.loading_message = "";
           this.unAnsweredConversations_filter = this.unAnsweredConversations;
-          this.unAnsweredTotal = Response["d"]?.total || this.unAnsweredConversations.length;
+          this.unAnsweredTotal = Response["d"]?.total != null ? Response["d"].total : this.unAnsweredConversations.length;
           if (this.currentContact !== undefined && this.currentContact?.maxRow !== '' && this.currentContact?.Row_ID !== undefined) {
             const previous = this.currentContact;
             const next = this.unAnsweredConversations.filter(x => x.Row_ID == previous?.Row_ID)[0];
@@ -365,6 +425,48 @@ export class WhatsappDepartmentsDashboardComponent implements OnInit, OnDestroy 
       }
     }, 1000);
   }
+  openRedirectDialog(contact, event: Event) {
+    event.stopPropagation();
+    this.redirectContact = contact;
+    this.selectedRedirectService = null;
+    this.redirectServices = [];
+    this.http
+      .post(environment.url + "GetDepartmentsWhatsAppServices", {})
+      .subscribe((Response) => {
+        const currentService = String(this.employee_service_action?.Service_Order ?? '');
+        const currentAction = String(this.employee_service_action?.Action_Order ?? '');
+        this.redirectServices = (Response['d'] || []).filter((service) =>
+          !(String(service.Service_Order) === currentService && String(service.Action_Order) === currentAction)
+        );
+      });
+    this.dialog.open(this.redirectServiceDialog, { width: '520px', maxWidth: '92vw' });
+  }
+
+  confirmRedirect(dialogRef) {
+    if (!this.redirectContact || !this.selectedRedirectService) {
+      return;
+    }
+    this.http
+      .post(environment.url + "RedirectDepartmentsWhatsAppConversation", {
+        _row_ID: this.redirectContact.Row_ID,
+        _service_idfk: this.selectedRedirectService.Service_Order,
+        _action_idfk: this.selectedRedirectService.Action_Order
+      })
+      .subscribe((Response) => {
+        if (Response["d"]) {
+          dialogRef.close();
+          if (this.currentContact?.Row_ID == this.redirectContact.Row_ID) {
+            this.currentContact = undefined;
+          }
+          this.redirectContact = null;
+          this.selectedRedirectService = null;
+          this.getDepartmentsWhatsAppUsers();
+        } else {
+          alert("אירעה שגיאה בהעברת השיחה");
+        }
+      });
+  }
+
   endConversation(contact) {
     this.confirmationDialogService
       .confirm("נא לאשר..", "אתה מנסה לסיים את השיחה ? ")
@@ -464,9 +566,13 @@ export class WhatsappDepartmentsDashboardComponent implements OnInit, OnDestroy 
         })
         .subscribe((Response) => {
           if (Response["d"]) {
-            if (this.selectedFile) window.location.reload();
             this.currentContact?.WhatsApp_Bot_Convesations.push({ Message_Text: this.selectedFile ? this.base64String : this.newMessage.controls['Message_Text'].value, From_ServiceEmployee: 'True', IfFileMessage: this.selectedFile ? 'True' : 'False' });
             this.newMessage.controls['Message_Text'].setValue('');
+            this.selectedFile = null;
+            this.base64String = '';
+            document.querySelectorAll('.wa-attach input[type="file"]').forEach((input) => {
+              (input as HTMLInputElement).value = '';
+            });
             setTimeout(() => {
               this.getDepartmentsWhatsAppConversationsByIDFK(this.newMessage.value.EndUserIDFK);
             }, 3000);
@@ -737,9 +843,18 @@ export class WhatsappDepartmentsDashboardComponent implements OnInit, OnDestroy 
       });
   }
 
+  get filteredFixedMessages() {
+    const query = (this.fixedMessagesFilter || '').trim();
+    if (!query) {
+      return this.fixed_messages_list;
+    }
+    return this.fixed_messages_list.filter((msg) => (msg.Message_Text || '').includes(query));
+  }
+
   openFixedMessagesDialog() {
+    this.fixedMessagesFilter = '';
     this.saveEditFixedMessagesWhatsappDepartments(null);
-    this.dialog.open(this.fixedMessagesDialog, { width: '40%' });
+    this.dialog.open(this.fixedMessagesDialog, { width: '520px', maxWidth: '92vw' });
   }
 
   addFixedMessage() {
@@ -800,10 +915,11 @@ export class WhatsappDepartmentsDashboardComponent implements OnInit, OnDestroy 
 
   // Paging controls for unAnsweredConversations
   nextUnAnsweredPage() {
+    if (this.unAnsweredPage >= (this.calculateAllUnAnswered() || 1)) {
+      return;
+    }
     this.unAnsweredPage++;
     this.getDepartmentsWhatsAppUsers(this.unAnsweredPage, this.unAnsweredPageSize);
-    // if (this.unAnsweredPage * this.unAnsweredPageSize <= this.unAnsweredTotal) {
-    // }
   }
   prevUnAnsweredPage() {
     if (this.unAnsweredPage > 1) {
