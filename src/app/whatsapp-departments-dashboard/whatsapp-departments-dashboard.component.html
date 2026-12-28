@@ -6,7 +6,8 @@
                 <h1>וואטסאפ המרכז הרפואי</h1>
                 <p>שם משתמש: {{ user_name }}</p>
             </div>
-            <button type="button" class="wa-stats-toggle" (click)="toggleStats()" [attr.aria-pressed]="showStats">
+            <button type="button" class="wa-stats-toggle" *ngIf="employee_service_action != undefined"
+                (click)="toggleStats()" [attr.aria-pressed]="showStats">
                 {{ showStats ? 'חזרה' : 'סטטיסטיקה' }}
             </button>
         </div>
@@ -19,6 +20,8 @@
                 <button type="button" [class.is-active]="statsView === 'year'" (click)="setStatsView('year')">שנה</button>
             </div>
             <p class="wa-stats__caption">{{ statsCaption }}</p>
+            <button type="button" class="wa-stats-export" (click)="exportStatsExcel()"
+                [disabled]="statsLoading || !!statsError || statsExporting">ייצוא לאקסל</button>
         </div>
         <p class="wa-stats__status" *ngIf="statsLoading">טוען נתונים...</p>
         <p class="wa-stats__status wa-stats__status--error" *ngIf="!statsLoading && statsError">{{ statsError }}</p>
@@ -220,6 +223,10 @@
                         </span>
                         <span class="wa-note"
                             *ngIf="notification != '' && currentContact?.CellNumber == uncontact.CellNumber">{{ notification }}</span>
+                        <button mat-icon-button type="button" class="wa-redirect" *ngIf="uncontact.maxRow != ''"
+                            matTooltip="העברה לשירות אחר" (click)="openRedirectDialog(uncontact, $event)">
+                            <mat-icon>swap_horiz</mat-icon>
+                        </button>
                         <button mat-icon-button type="button" class="wa-end" *ngIf="uncontact.maxRow != ''"
                             matTooltip="סיום שיחה" (click)="endConversation(uncontact)">
                             <mat-icon>cancel_presentation</mat-icon>
@@ -232,7 +239,8 @@
                         <mat-icon>chevron_right</mat-icon>
                     </button>
                     <span>עמוד {{ unAnsweredPage }} מתוך {{ calculateAllUnAnswered() || 1 }}</span>
-                    <button mat-mini-fab type="button" class="wa-pager__btn" (click)="nextUnAnsweredPage()">
+                    <button mat-mini-fab type="button" class="wa-pager__btn" (click)="nextUnAnsweredPage()"
+                        [disabled]="unAnsweredPage >= (calculateAllUnAnswered() || 1)">
                         <mat-icon>chevron_left</mat-icon>
                     </button>
                 </div>
@@ -282,8 +290,12 @@
             </button>
         </div>
         <mat-dialog-content>
+            <mat-form-field class="wa-field wa-fixed-search">
+                <mat-label>חיפוש בהודעות</mat-label>
+                <input matInput [(ngModel)]="fixedMessagesFilter" placeholder="הקלד טקסט">
+            </mat-form-field>
             <mat-list class="wa-fixed-list">
-                <mat-list-item *ngFor="let msg of fixed_messages_list" class="wa-fixed-item">
+                <mat-list-item *ngFor="let msg of filteredFixedMessages" class="wa-fixed-item">
                     <div class="wa-fixed-item__text" (click)="selectFixedMessage(msg, dialogRef)">
                         {{ msg.Message_Text }}
                     </div>
@@ -298,10 +310,38 @@
                     </div>
                 </mat-list-item>
                 <p *ngIf="!fixed_messages_list.length" class="wa-empty">אין הודעות להצגה</p>
+                <p *ngIf="fixed_messages_list.length && !filteredFixedMessages.length" class="wa-empty">לא נמצאו הודעות</p>
             </mat-list>
         </mat-dialog-content>
         <mat-dialog-actions align="start">
             <button mat-raised-button type="button" class="wa-dialog__ok" (click)="addFixedMessage()">הוסף הודעה</button>
+        </mat-dialog-actions>
+    </div>
+</ng-template>
+
+<ng-template #redirectServiceDialog let-dialogRef="dialogRef">
+    <div class="wa-dialog" dir="rtl">
+        <div class="wa-dialog__bar">
+            <h2 mat-dialog-title>העברה לשירות אחר</h2>
+            <button mat-icon-button type="button" (click)="dialogRef.close()" matTooltip="סגירה">
+                <mat-icon>close</mat-icon>
+            </button>
+        </div>
+        <mat-dialog-content>
+            <mat-list class="wa-fixed-list">
+                <mat-list-item *ngFor="let service of redirectServices" class="wa-fixed-item"
+                    [class.wa-redirect-item--selected]="selectedRedirectService === service"
+                    (click)="selectedRedirectService = service">
+                    <div class="wa-fixed-item__text">
+                        {{ service.Service_Name }}<span *ngIf="service.Action_Name">: {{ service.Action_Name }}</span>
+                    </div>
+                </mat-list-item>
+                <p *ngIf="!redirectServices.length" class="wa-empty">אין שירותים להצגה</p>
+            </mat-list>
+        </mat-dialog-content>
+        <mat-dialog-actions align="start">
+            <button mat-raised-button type="button" class="wa-dialog__ok" (click)="confirmRedirect(dialogRef)"
+                [disabled]="!selectedRedirectService">העבר שיחה</button>
         </mat-dialog-actions>
     </div>
 </ng-template>
