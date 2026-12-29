@@ -4,6 +4,8 @@ export interface CertificateHtmlInput {
   EmployeeTitle?: string | null;
   EmployeeFullNameEn?: string | null;
   EmployeeTitleEn?: string | null;
+  JobTitleID?: number | string | null;
+  Gender?: string | null;
   EmployeeID: string;
   CourseName: string;
   SessionDate?: string | null;
@@ -28,6 +30,33 @@ function escapeHtml(value: string | null | undefined): string {
     .replace(/>/g, '&gt;')
     .replace(/"/g, '&quot;')
     .replace(/'/g, '&#39;');
+}
+
+const ACLS_COURTESY_TITLES: { [id: number]: { he: string; en: string } } = {
+  1: { he: 'ד"ר', en: 'Dr.' },
+  2: { he: "פרופ'", en: 'Prof.' },
+  3: { he: 'עו"ד', en: 'Adv.' },
+  4: { he: 'מר', en: 'Mr.' },
+  5: { he: "גב'", en: 'Ms.' },
+};
+
+function courtesyTitle(jobTitleId?: number | string | null): { he: string; en: string } | null {
+  if (jobTitleId == null || jobTitleId === '') {
+    return null;
+  }
+  const id = Number(jobTitleId);
+  return ACLS_COURTESY_TITLES[id] || null;
+}
+
+function aclsGenderVerb(gender?: string | null): string {
+  const value = (gender || '').trim().toLowerCase();
+  if (value === 'male' || value === 'm' || value === 'זכר') {
+    return 'עמד';
+  }
+  if (value === 'female' || value === 'f' || value === 'נקבה') {
+    return 'עמדה';
+  }
+  return '';
 }
 
 function formatSessionDate(raw?: string | null): string {
@@ -375,12 +404,16 @@ function buildAclsCertificateHtml(
   const background = escapeHtml(assets.aclsBackgroundSrc || base + 'acls-certificate-background.png');
   const alaa = escapeHtml(assets.alaaSignatureSrc || base + 'signature-alaa.png');
   const yehudai = escapeHtml(assets.yehudaiSignatureSrc || base + 'signature-yehudai.png');
-  const rawName = [input.EmployeeTitle || '', input.EmployeeFullName || '']
+  const title = courtesyTitle(input.JobTitleID);
+  const titleHe = (title && title.he) || (input.EmployeeTitle || '').trim();
+  const titleEn = (title && title.en) || (input.EmployeeTitleEn || '').trim();
+  const rawName = [titleHe, input.EmployeeFullName || '']
     .map(value => value.trim()).filter(value => !!value).join(' ');
-  const rawEnglishName = input.EmployeeFullNameEn && input.EmployeeFullNameEn.trim()
-    ? [input.EmployeeTitleEn || '', input.EmployeeFullNameEn]
-        .map(value => value.trim()).filter(value => !!value).join(' ')
+  const englishRaw = (input.EmployeeFullNameEn || '').trim();
+  const rawEnglishName = englishRaw
+    ? [titleEn, englishRaw].map(value => value.trim()).filter(value => !!value).join(' ')
     : '';
+  const genderVerb = aclsGenderVerb(input.Gender);
   const name = escapeHtml(rawName);
   const englishName = escapeHtml(rawEnglishName);
   const identity = escapeHtml(input.EmployeeID);
@@ -425,7 +458,9 @@ function buildAclsCertificateHtml(
   .signature img { display: inline-block; width: auto; height: auto; max-width: 45mm; max-height: 15mm; vertical-align: bottom; }
   .signature-left img { width: 35mm; }
   .signature-right img { width: 45mm; }
-  .session-date { top: 93.0%; left: 43.55%; width: 18.1%; font-size: 13pt; font-weight: 700; line-height: 1.2; direction: ltr; white-space: nowrap; }
+  .gender-verb { top: 53.5%; left: 77%; width: 7.1%; height: 2.25%; background: #fff url(data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAQAAAAECAYAAACp8Z5+AAAAAXNSR0IArs4c6QAAAARnQU1BAACxjwv8YQUAAAAJcEhZcwAADsMAAA7DAcdvqGQAAAAQSURBVBhXY/iPBkgW+P8fAHg8P8Hpkr/2AAAAAElFTkSuQmCC) repeat; color: #000; font-size: 14pt; font-weight: 400; line-height: 1.15; direction: rtl; text-align: right; padding-top: 1.15mm; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+  .gender-verb span { display: block; white-space: nowrap; background: #fff url(data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAQAAAAECAYAAACp8Z5+AAAAAXNSR0IArs4c6QAAAARnQU1BAACxjwv8YQUAAAAJcEhZcwAADsMAAA7DAcdvqGQAAAAQSURBVBhXY/iPBkgW+P8fAHg8P8Hpkr/2AAAAAElFTkSuQmCC) repeat; -webkit-print-color-adjust: exact; }
+  .session-date { top: 94.4%; left: 43.55%; width: 18.1%; font-size: 13pt; font-weight: 700; line-height: 1.2; direction: ltr; white-space: nowrap; }
   .expiry-date { top: 96.5%; left: 3%; width: 34%; font-size: 10.5pt; line-height: 1.35; direction: rtl; text-align: left; white-space: nowrap; }
   .expiry-date .ltr { display: inline-block; direction: ltr; unicode-bidi: embed; font-weight: 700; border-bottom: 0.8pt solid #000; }
 </style>
@@ -434,11 +469,12 @@ function buildAclsCertificateHtml(
 <div class="page">
   <img class="template" src="${background}" alt="תעודת החייאה מתקדמת ACLS — Advanced Cardiac Life Support Certificate" />
   <div class="field employee-name${nameClass}${englishName ? ' bilingual' : ''}"><div class="name-cell">${nameHtml}</div></div>
+  ${genderVerb ? `<div class="field gender-verb" dir="rtl"><span>${escapeHtml(genderVerb)}</span></div>` : ''}
   <div class="field identity" dir="ltr"><span>${identity}</span></div>
   <div class="field signature signature-right"><div class="signature-cell"><img src="${alaa}" alt="חתימת עלא חיר" /></div></div>
   <div class="field signature signature-left"><div class="signature-cell"><img src="${yehudai}" alt="חתימת פרופ׳ נועם יהודאי" /></div></div>
   <div class="field session-date" dir="ltr">${session}</div>
-  <div class="field expiry-date" dir="rtl">בתוקף עד: <span class="ltr" dir="ltr">${validUntil}</span> (שנתיים)</div>
+  <div class="field expiry-date" dir="rtl">בתוקף עד: <span class="ltr" dir="ltr">${validUntil}</span></div>
 </div>
 </body>
 </html>`;

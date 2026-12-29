@@ -54,5 +54,40 @@ describe('buildCertificateHtml', () => {
     expect(html).toContain('acls-certificate-background.png');
     expect(html).toContain('signature-alaa.png');
     expect(html).toContain('signature-yehudai.png');
+    expect(html).not.toContain('gender-verb');
+  });
+
+  it('prints the ACLS name in Hebrew and English with the stored title', () => {
+    const html = buildCertificateHtml({
+      EmployeeFullName: 'ישראל ישראלי',
+      EmployeeFullNameEn: 'Israel Israeli',
+      JobTitleID: 1,
+      Gender: 'Male',
+      EmployeeID: '123456789',
+      CourseName: 'ACLS מלא',
+      SessionDate: '2026-08-01',
+      ExpiresAt: '2028-08-01',
+    });
+    expect(html).toContain('ד&quot;ר ישראל ישראלי');
+    expect(html).toContain('Dr. Israel Israeli');
+    expect(html).toContain('>עמד<');
+    expect(html).not.toContain('עמדה');
+  });
+
+  it('prints עמדה for a female ACLS employee and omits a missing title', () => {
+    const html = buildCertificateHtml({
+      EmployeeFullName: 'שרה כהן',
+      EmployeeFullNameEn: 'Sara Cohen',
+      Gender: 'Female',
+      EmployeeID: '100',
+      CourseName: 'ACLS מלא',
+      SessionDate: '2026-08-01',
+    });
+    expect(html).toContain('שרה כהן');
+    expect(html).toContain('Sara Cohen');
+    expect(html).not.toContain('ד&quot;ר');
+    expect(html).not.toContain('Dr.');
+    expect(html).toContain('>עמדה<');
+    expect(html).not.toContain('>עמד<');
   });
 });

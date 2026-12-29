@@ -31,7 +31,7 @@ export class NutritionSystemComponent implements OnInit {
   numberOfDepartments: number;
   numberOfClinics: number;
 
-  displayedColumns: string[] = ['IDNumber', 'FirstName', 'FatherName', 'DepartName', 'RoomNumber', 'CurrentAllergy'
+  displayedColumns: string[] = ['RoomNumber', 'IDNumber', 'FirstName', 'FatherName', 'DepartName', 'CurrentAllergy'
     , 'OldAllergy', 'FoodType', 'NutritionAnamnezes', 'FoodTexture', 'LiquidCertification', 'EatingNotes'];
 
   applyFilter(event) {
@@ -145,6 +145,7 @@ export class NutritionSystemComponent implements OnInit {
       lines.push(`מחלקה: ${dept}`);
     }
     lines.push(`תאריך ושעה: ${this.getExportDateTime()}`);
+    lines.push(`מספר מטופלים: ${this.dataSourceHos?.filteredData?.length || 0}`);
     return lines;
   }
 

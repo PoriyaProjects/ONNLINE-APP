@@ -94,6 +94,9 @@ export class MyCertificatesPageComponent implements OnInit, OnDestroy {
         ActingEmployeeID: '',
         HtmlContent: buildCertificateHtml({
           EmployeeFullName: vm.item.EmployeeFullName,
+          EmployeeFullNameEn: vm.item.EmployeeFullNameEn,
+          JobTitleID: vm.item.JobTitleID,
+          Gender: vm.item.Gender,
           EmployeeID: vm.item.EmployeeID,
           CourseName: vm.item.CourseName,
           SessionDate: vm.item.SessionDate,

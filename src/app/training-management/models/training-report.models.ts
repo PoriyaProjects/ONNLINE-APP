@@ -132,6 +132,9 @@ export interface ExpiringCertificateReport {
   CertificateNumber: string;
   EmployeeID: string;
   EmployeeFullName: string;
+  EmployeeFullNameEn?: string | null;
+  JobTitleID?: number | null;
+  Gender?: string | null;
   DepartmentCode?: string | null;
   DepartmentName?: string | null;
   EmployeeSektorDescription?: string | null;
