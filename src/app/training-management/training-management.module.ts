@@ -19,6 +19,7 @@ import { MatSnackBarModule } from '@angular/material/snack-bar';
 import { MatSortModule } from '@angular/material/sort';
 import { MatTableModule } from '@angular/material/table';
 import { QRCodeModule } from 'angularx-qrcode';
+import { CustomMaterialModule } from '../core/material.module';
 import { TrainingAdminDashboardComponent } from './admin/training-admin-dashboard/training-admin-dashboard.component';
 import { TrainingCoursesAdminPageComponent } from './admin/training-courses-admin-page/training-courses-admin-page.component';
 import { TrainingCourseFormComponent } from './admin/training-course-form/training-course-form.component';
@@ -129,6 +130,7 @@ import { TrainingManagementRoutingModule } from './training-management-routing.m
     MatSnackBarModule,
     MatSortModule,
     MatTableModule,
+    CustomMaterialModule,
   ],
   entryComponents: [
     CourseStatusConfirmDialogComponent,

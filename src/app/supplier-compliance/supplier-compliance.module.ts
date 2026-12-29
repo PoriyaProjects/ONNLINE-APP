@@ -5,6 +5,8 @@ import { FormsModule } from '@angular/forms';
 import { SupplierComplianceDashboardComponent } from './supplier-compliance-dashboard/supplier-compliance-dashboard.component';
 import { SupplierComplianceModalComponent } from './supplier-compliance-modal/supplier-compliance-modal.component';
 import { SupplierComplianceDocTypesModalComponent } from './supplier-compliance-doc-types-modal/supplier-compliance-doc-types-modal.component';
+import { FolderTreeModule } from '../dashboard/folder-tree/folder-tree.module';
+import { ReportsHomeBackButtonModule } from '../shared/components/reports-home-back-button/reports-home-back-button.module';
 
 @NgModule({
   declarations: [
@@ -12,7 +14,7 @@ import { SupplierComplianceDocTypesModalComponent } from './supplier-compliance-
     SupplierComplianceModalComponent,
     SupplierComplianceDocTypesModalComponent,
   ],
-  imports: [CommonModule, FormsModule],
+  imports: [CommonModule, FormsModule, FolderTreeModule, ReportsHomeBackButtonModule],
   exports: [SupplierComplianceDashboardComponent],
 })
 export class SupplierComplianceModule {}

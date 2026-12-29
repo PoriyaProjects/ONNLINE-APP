@@ -21,10 +21,9 @@ export class SupplierComplianceDocTypesModalComponent implements OnInit {
   // every document type in one place, but they can't be renamed or removed like the dynamic
   // catalog below without also touching the calculation logic.
   readonly coreDocumentLabels = [
-    'טופס NDA',
-    'שאלון אבטחת מידע',
-    'שאלון הכנסת רכש וטכנולוגיות רפואיות חדשות',
-    'טופס ועדת ענן',
+    'טופס סודיות NDA',
+    'שאלון ספקים אבטחת מידע',
+    'מסמך הגנה על הפרטיות',
   ];
 
   types: DocumentType[] = [];
@@ -86,10 +85,20 @@ export class SupplierComplianceDocTypesModalComponent implements OnInit {
     // Case-insensitive: "SOC2" and "soc2" are one document type to a human, and a duplicate
     // would appear as two separate rows on every supplier card. The server enforces this too
     // (DocumentTypesController returns 409) — this check just gives immediate feedback.
-    if (this.types.some((t) => t.label.localeCompare(label, 'he', { sensitivity: 'base' }) === 0)) {
-      this.errorMessage = `"${label}" כבר קיים ברשימה`;
+    const existing = this.types.find(
+      (t) => t.label.localeCompare(label, 'he', { sensitivity: 'base' }) === 0
+    );
+    if (existing) {
+      if (!existing.isActive) {
+        this.setActive(existing, true);
+        this.newLabel = '';
+      }
+      else {
+        this.errorMessage = `"${label}" כבר קיים ברשימה`;
+      }
       return;
     }
+    
 
     this.errorMessage = '';
     this.saving = true;

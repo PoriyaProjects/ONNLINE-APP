@@ -1,0 +1,28 @@
+<div class="orr-page" dir="rtl">
+  <app-reports-home-back-button></app-reports-home-back-button>
+
+  <mat-toolbar color="primary" class="orr-toolbar">
+    <span class="orr-title">
+      <mat-icon>medical_services</mat-icon>
+      ממשק ניתוחים
+    </span>
+  </mat-toolbar>
+
+  <div class="orr-body">
+    <mat-card class="orr-card">
+      <h1>ממשק ניתוחים</h1>
+      <p class="subtitle">נתוני חדרי ניתוח, התאוששות ותורים</p>
+
+      <p class="error-banner" *ngIf="errorMessage">{{ errorMessage }}</p>
+      <p class="warn-banner" *ngIf="statusWarning && !errorMessage">{{ statusWarning }}</p>
+
+      <div class="action-row">
+        <button mat-flat-button color="primary" type="button" (click)="downloadXml()" [disabled]="loading">
+          <mat-icon>get_app</mat-icon>
+          {{ loading ? 'מייצר XML…' : 'הורדת XML' }}
+        </button>
+        <mat-spinner *ngIf="loading" diameter="36"></mat-spinner>
+      </div>
+    </mat-card>
+  </div>
+</div>

@@ -13,6 +13,7 @@ import { DepartmentsListComponent } from './departments-list.component';
 import { PhysiciansListComponent } from './physicians-list.component';
 import { PhysicianEvaluationDashboardComponent } from './physician-evaluation-dashboard.component';
 import { InquiryDetailsDialogComponent } from './inquiry-details-dialog.component';
+import { CustomMaterialModule } from '../../core/material.module';
 
 @NgModule({
   declarations: [
@@ -31,7 +32,8 @@ import { InquiryDetailsDialogComponent } from './inquiry-details-dialog.componen
     MatProgressSpinnerModule,
     MatSnackBarModule,
     MatDialogModule,
-    GoogleChartsModule
+    GoogleChartsModule,
+    CustomMaterialModule,
   ]
 })
 export class PhysicianEvaluationModule { }

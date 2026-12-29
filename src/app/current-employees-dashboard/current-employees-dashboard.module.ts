@@ -8,12 +8,14 @@ import { MatSnackBarModule } from '@angular/material/snack-bar';
 
 import { CurrentEmployeesDashboardRoutingModule } from './current-employees-dashboard-routing.module';
 import { CurrentEmployeesDashboardComponent } from './current-employees-dashboard.component';
+import { ReportsHomeBackButtonModule } from '../shared/components/reports-home-back-button/reports-home-back-button.module';
 
 @NgModule({
   declarations: [CurrentEmployeesDashboardComponent],
   imports: [
     CommonModule,
     CurrentEmployeesDashboardRoutingModule,
+    ReportsHomeBackButtonModule,
     MatCardModule,
     MatIconModule,
     MatButtonModule,

@@ -19,6 +19,7 @@ import { BulkGrantComponent } from './components/bulk-grant/bulk-grant.component
 import { DashboardEmployeesComponent } from './components/dashboard-employees/dashboard-employees.component';
 import { ManagerGridComponent } from './components/manager-grid/manager-grid.component';
 import { EpPermissionsRoutingModule } from './ep-permissions-routing.module';
+import { CustomMaterialModule } from '../core/material.module';
 import { EpPermissionsShellComponent } from './ep-permissions-shell.component';
 
 @NgModule({
@@ -46,6 +47,7 @@ import { EpPermissionsShellComponent } from './ep-permissions-shell.component';
     MatSnackBarModule,
     MatIconModule,
     MatProgressSpinnerModule,
+    CustomMaterialModule,
   ],
 })
 export class EpPermissionsModule {}

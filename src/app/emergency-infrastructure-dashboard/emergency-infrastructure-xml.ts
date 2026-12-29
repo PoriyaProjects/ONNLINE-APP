@@ -43,15 +43,16 @@ export function buildEmergencyInfrastructureXml(report: EmergencyInfrastructureR
   ].join('\n');
 }
 
-function resourceXml(tag: string, item: EmergencyInfrastructureResourceDto, indent: number): string {
+function resourceXml(tag: string, item: EmergencyInfrastructureResourceDto | undefined, indent: number): string {
+  const safe = item || { ActualQty: null, AvgDailyCons: null, Shortage: null, Remarks: '' };
   const pad = ' '.repeat(indent);
   const inner = ' '.repeat(indent + 4);
   return [
     `${pad}<${tag}>`,
-    `${inner}<ActualQty>${xmlNumber(item.ActualQty)}</ActualQty>`,
-    `${inner}<AvgDailyCons>${xmlNumber(item.AvgDailyCons)}</AvgDailyCons>`,
-    `${inner}<Shortage>${item.Shortage ? 'Yes' : 'No'}</Shortage>`,
-    `${inner}<Remarks>${escapeXml(item.Remarks || '')}</Remarks>`,
+    `${inner}<ActualQty>${xmlNumber(safe.ActualQty)}</ActualQty>`,
+    `${inner}<AvgDailyCons>${xmlNumber(safe.AvgDailyCons)}</AvgDailyCons>`,
+    `${inner}<Shortage>${safe.Shortage === true ? 'Yes' : 'No'}</Shortage>`,
+    `${inner}<Remarks>${escapeXml(safe.Remarks || '')}</Remarks>`,
     `${pad}</${tag}>`,
   ].join('\n');
 }

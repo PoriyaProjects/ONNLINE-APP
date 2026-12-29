@@ -7,16 +7,18 @@ import {
   ACTION_ACCENT, buildTimeline, computeSupplierAnalysis, docChecklistState,
   normalizeDocValue, reviewAge,
 } from '../supplier-compliance-analysis';
+import { Folders } from '../../dashboard/folder-tree/folder-tree.component';
 import { environment } from 'src/environments/environment';
 
 // Every form field rendered as a <select>, so a null coming back from the API doesn't leave
 // the control blank instead of showing "— לא נבחר —".
 const DROPDOWN_FIELDS: (keyof SupplierUpsert)[] = [
   'status', 'nature', 'connectionType', 'authenticationMethod', 'securityMeasures',
-  'isoCertified', 'systemType', 'ndaSigned', 'cloudCommitteeFormStatus',
+  'isoCertified', 'systemType', 'ndaSigned', 'cloudCommitteeFormStatus', 'privacyProtection',
   'infosecQuestionnaireDocStatus', 'procurementTechQuestionnaireStatus',
   'businessContinuityRisk', 'dataSensitivityRisk', 'financialRisk', 'likelihoodRisk',
-  'reviewType', 'reviewStatus', 'riskScore', 'hativaApproved', 'isCloudProduct',
+  'reviewType', 'reviewStatus', 'riskScore', 'hativaApproved', 'isCloudProduct', 'supplierContacted',
+  'supplierAnswered',
 ];
 
 // The four document-status fields, which share the docStatus option list and are the ones
@@ -24,7 +26,7 @@ const DROPDOWN_FIELDS: (keyof SupplierUpsert)[] = [
 const DOC_FIELDS: (keyof SupplierUpsert)[] = [
   'ndaSigned', 'cloudCommitteeFormStatus',
   'infosecQuestionnaireDocStatus', 'procurementTechQuestionnaireStatus',
-  'isoCertified',
+  'isoCertified', 'privacyProtection',
 ];
 
 interface ChecklistRow {
@@ -60,7 +62,9 @@ export class SupplierComplianceModalComponent implements OnInit {
   documentHistory: DocumentHistoryEntry[] = [];
   documentHistoryTruncated = false;
 
-  constructor(private supplierService: SupplierComplianceService, private sanitizer: DomSanitizer) { }
+  myFolders: Folders[] = [];
+
+  constructor(private supplierService: SupplierComplianceService, private sanitizer: DomSanitizer) {}
 
   ngOnInit(): void {
     this.form = this.supplier ? { ...(this.supplier as any) } : emptySupplier();
@@ -71,7 +75,23 @@ export class SupplierComplianceModalComponent implements OnInit {
       status: normalizeDocValue(d.status) || '',
     }));
     this.normalizeDropdownValues();
+    this.form.extraContacts = this.supplier?.extraContacts
+      ? this.supplier.extraContacts.map((c) => ({ ...c }))
+      : [];
     this.loadDocumentHistory();
+    const supplierName = (this.supplier?.name || this.form.name || '').trim();
+    const basePath = this.options?.supplierFoldersBasePath;
+    if (supplierName && basePath) {
+      const path = `${basePath.replace(/[\\/]+$/, '')}\\${supplierName}`;
+      this.myFolders = [
+        {
+          Row_ID: '1',
+          Title: 'תיקיית ספק',
+          Type: 'link',
+          Link: `onnline-open://${encodeURIComponent(path)}`
+        }
+      ] as any[];
+    }
   }
 
   // Best-effort: the log is supplementary, so a failure to load it leaves the panel empty
@@ -137,10 +157,11 @@ export class SupplierComplianceModalComponent implements OnInit {
       { label: 'כתובת אימייל', state: filled(this.form.email) ? 'ok' : 'bad', value: this.form.email || undefined, focusId: 'chk-email' },
       { label: "מס' טלפון נייד", state: filled(this.form.phone) ? 'ok' : 'bad', value: this.form.phone || undefined, focusId: 'chk-phone' },
       { label: 'תאור השרות / מוצר', state: filled(this.form.service) ? 'ok' : 'bad', focusId: 'chk-service' },
-      docRow('טופס NDA', this.form.ndaSigned, 'ndaSigned'),
-      docRow('שאלון אבטחת מידע', this.form.infosecQuestionnaireDocStatus, 'infosecQuestionnaireDocStatus'),
+      docRow('טופס סודיות NDA', this.form.ndaSigned, 'ndaSigned'),
+      docRow('שאלון ספקים אבטחת מידע', this.form.infosecQuestionnaireDocStatus, 'infosecQuestionnaireDocStatus'),
       docRow('שאלון הכנסת רכש וטכנולוגיות רפואיות חדשות', this.form.procurementTechQuestionnaireStatus, 'procurementTechQuestionnaireStatus'),
       docRow('טופס ועדת ענן', this.form.cloudCommitteeFormStatus, 'cloudCommitteeFormStatus'),
+      docRow('מסמך הגנה על הפרטיות', this.form.privacyProtection, 'privacyProtection'),
     ];
     (this.form.extraDocuments || []).forEach((d, i) => rows.push({ ...docRow(d.label, d.status, 'extraDocuments'), docField: undefined, extraIndex: i }));
     return rows;
@@ -190,21 +211,76 @@ export class SupplierComplianceModalComponent implements OnInit {
   // "unsafe:" (which makes the click a no-op), so the URL must be explicitly trusted here.
   get folderLink(): SafeUrl | null {
     const basePath = this.options.supplierFoldersBasePath;
-    const name = this.form.name?.trim();
-  
+    const name = this.form.name ? this.form.name.trim() : '';
     if (!basePath || !name) return null;
-  
-    const path = `${basePath.replace(/[\\/]+$/, '')}\\${name}`;
-    // const url = `onnline-open://${encodeURIComponent(path)}`;
-    const url = path;
-  
-    // return this.sanitizer.bypassSecurityTrustUrl(url);
-    return url;
+    const url = `onnline-open://${encodeURIComponent(`${basePath}\\${name}`)}`;
+    return this.sanitizer.bypassSecurityTrustUrl(url);
   }
-  openFolder(url: string): void {
-    console.log(url);
+
+  supplierFiles: string[] = [];
+  filesLoading = false;
+  filesError = '';
+  showFiles = false;
+
+  openSupplierFiles(): void {
+    const supplierName = this.form.name?.trim();
+    if (!supplierName) return;
+
+    this.showFiles = true;
+    this.filesLoading = true;
+    this.filesError = '';
+    this.supplierFiles = [];
+
+    this.supplierService.getSupplierFiles(supplierName).subscribe({
+      next: (files) => {
+        this.supplierFiles = files || [];
+        this.filesLoading = false;
+      },
+      error: () => {
+        this.filesError = 'טעינת הקבצים נכשלה';
+        this.filesLoading = false;
+      },
+    });
+  }
+
+  emailSending = false;
+  emailMessage = '';
+
+  sendSupplierEmail(): void {
+    const supplierName = this.form.name?.trim();
+    const supplierId = this.supplier ? this.supplier.id : null;
+    if (!supplierName || supplierId == null || this.emailSending) return;
+
+    this.emailSending = true;
+    this.emailMessage = '';
+
+    this.supplierService.sendSupplierEmail(supplierName, supplierId).subscribe({
+      next: () => {
+        this.emailSending = false;
+        this.emailMessage = 'המייל נשלח';
+      },
+      error: () => {
+        this.emailSending = false;
+        this.emailMessage = 'שליחת המייל נכשלה';
+      },
+    });
+  }
+
+  openSupplierFile(fileName: string, event: Event): void {
+    event.preventDefault();
+
+    const handlerUrl = environment.url.replace(
+      /WebService\.asmx\/?$/i,
+      'SupplierFile.ashx'
+    );
+
+    const url =
+      `${handlerUrl}?supplierName=${encodeURIComponent(this.form.name.trim())}` +
+      `&fileName=${encodeURIComponent(fileName)}`;
+
     window.open(url, '_blank');
   }
+
   onOverlayClick(event: MouseEvent): void {
     if (event.target === event.currentTarget) this.close();
   }
@@ -220,6 +296,15 @@ export class SupplierComplianceModalComponent implements OnInit {
     }
     this.errorMessage = '';
     this.saving = true;
+
+    if (this.form.extraContacts) {
+      this.form.extraContacts = this.form.extraContacts.filter(
+        (c) =>
+        (c.contacPerson && c.contacPerson.trim() !== '') ||
+        (c.email && c.email.trim() !== '') ||
+        (c.phone && c.phone.trim() !== '')
+      );
+    }
 
     const payload = this.toPayload();
     const req$ = this.supplier
@@ -248,71 +333,57 @@ export class SupplierComplianceModalComponent implements OnInit {
     };
   }
 
-
-supplierFiles: string[] = [];
-filesLoading = false;
-filesError = '';
-showFiles = false;
-
-openSupplierFiles(): void {
-  const supplierName = this.form.name?.trim();
-
-  if (!supplierName) return;
-
-  this.showFiles = true;
-  this.filesLoading = true;
-  this.filesError = '';
-  this.supplierFiles = [];
-
-  this.supplierService.getSupplierFiles(supplierName).subscribe({
-    next: files => {
-      this.supplierFiles = files || [];
-      this.filesLoading = false;
-    },
-    error: () => {
-      this.filesError = 'טעינת הקבצים נכשלה';
-      this.filesLoading = false;
+  formatNetDate(raw: any): Date | null {
+    if (!raw) return null;
+    if (typeof raw === 'string' && raw.startsWith('/Date')){
+      const ms = parseInt(raw.replace('/Date(', '').replace(')/', ''), 10);
+      return new Date(ms);
     }
-  });
-}
+    return new Date(raw);
+  }
 
-emailSending = false;
-emailMessage = '';
+  deleteInteraction(item : any, event: Event): void{
+    event.stopPropagation();
 
-sendSupplierEmail(): void {
-  const supplierName = this.form.name?.trim();
-  const supplierId = this.supplier ? this.supplier.id : null;
-  if (!supplierName || supplierId == null || this.emailSending) return;
+    if (!confirm('למחוק רשומה זו מההיסטוריה?')) return;
 
-  this.emailSending = true;
-  this.emailMessage = '';
+    this.supplierService.deleteInteraction(item.interactionId).subscribe({
+      next: () => {
+        const list = (this.supplier as any)?.interactions;
+        if (list) {
+          const idx = list.indexOf(item);
+          if (idx > -1) list.splice(idx, 1);
+        }
+      }
+    });
+  }
 
-  this.supplierService.sendSupplierEmail(supplierName, supplierId).subscribe({
-    next: () => {
-      this.emailSending = false;
-      this.emailMessage = 'המייל נשלח';
-    },
-    error: () => {
-      this.emailSending = false;
-      this.emailMessage = 'שליחת המייל נכשלה';
-    },
-  });
-}
+  onLastReviewDateChange(newDate: string): void{
+    if (newDate){
+      this.form.supplierContacted = true;
+    }
+  }
 
-openSupplierFile(fileName: string, event: Event): void {
-  event.preventDefault();
+  get interactions(): any[]{
+    return (this.supplier as any)?.interactions || [];
+  }
 
-  const handlerUrl = environment.url.replace(
-    /WebService\.asmx\/?$/i,
-    'SupplierFile.ashx'
-  );
-
-  const url =
-    `${handlerUrl}?supplierName=${encodeURIComponent(this.form.name.trim())}` +
-    `&fileName=${encodeURIComponent(fileName)}`;
-
-  window.open(url, '_blank');
-}
+  // Adds more contact profiles
+  addContactProfile(): void {
+    if (!this.form.extraContacts){
+      this.form.extraContacts = [];
+    }
+    this.form.extraContacts.push({
+      contacPerson: '',
+      email: '',
+      phone: '',
+    });
+  }
+  
+  removeContactProfile(index: number): void {
+    if (!confirm('האם להסיר איש קשר זה?')) return;
+    this.form.extraContacts?.splice(index, 1);
+  }
 }
 
 // Reporting every failure as "check the connection" hid real, fixable input problems behind a

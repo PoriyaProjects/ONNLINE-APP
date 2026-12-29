@@ -148,3 +148,10 @@
 .modal-shell { width: 100%; max-width: 980px; }
 .modal-close { position: absolute; top: 18px; inset-inline-end: 20px; background: none; border: none; color: var(--text-muted); font-size: 20px; cursor: pointer; line-height: 1; }
 .modal-close:hover { color: var(--text-primary); }
+
+.contacts-stack { display: flex; flex-direction: column; gap:8px; width: 100%; }
+.contact-row { position: relative; width: 100%; }
+.contact-row .profile-contact { width: 100%; box-sizing: border-box; padding-left: 30px; }
+.contact-action-btn { position: absolute; left: 6px; top: 50%; transform: translateY(-50%); width: 18px; height: 36px; padding: 0; border-radius: 5px; font-size: 15px; font-weight: 700; cursor: pointer; display: flex; align-items: center; justify-content: center; }
+.contact-action-btn.add { background: var(--surface-1); border: 1px solid var(--border); border-radius: 14px; }
+.contact-action-btn.remove { background: var(--surface-1); border: 1px solid var(--border); border-radius: 14px; }

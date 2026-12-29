@@ -5,7 +5,13 @@ export interface EmergencyInfrastructureResourceDto {
   Remarks: string;
 }
 
+export function emptyInfrastructureResource(): EmergencyInfrastructureResourceDto {
+  return { ActualQty: null, AvgDailyCons: null, Shortage: null, Remarks: '' };
+}
+
 export interface EmergencyInfrastructureReportDto {
+  ReportID?: number;
+  ReportDateTime?: string;
   InstituteID: string;
   InstituteDesc: string;
   CreatedBy: string;

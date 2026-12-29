@@ -17,6 +17,7 @@ import { FormsModule } from '@angular/forms';
 import { MatAutocompleteModule } from '@angular/material/autocomplete';
 import { MatTooltipModule } from '@angular/material/tooltip';
 import { MatFormFieldModule } from '@angular/material/form-field';
+import { ReportsHomeBackButtonModule } from '../shared/components/reports-home-back-button/reports-home-back-button.module';
 
 @NgModule({
   imports: [
@@ -35,7 +36,8 @@ import { MatFormFieldModule } from '@angular/material/form-field';
     MatMenuModule,
     MatAutocompleteModule,
     MatIconModule,
-    MatProgressSpinnerModule
+    MatProgressSpinnerModule,
+    ReportsHomeBackButtonModule,
   ],
   exports: [
     FormsModule,
@@ -53,7 +55,8 @@ import { MatFormFieldModule } from '@angular/material/form-field';
     MatMenuModule,
     MatIconModule,
     MatProgressSpinnerModule,
-    MatExpansionModule
+    MatExpansionModule,
+    ReportsHomeBackButtonModule,
   ],
 })
 export class CustomMaterialModule { }

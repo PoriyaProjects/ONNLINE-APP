@@ -1,4 +1,5 @@
 <div class="ei-page" dir="rtl">
+<app-reports-home-back-button></app-reports-home-back-button>
   <mat-toolbar color="primary" class="ei-toolbar">
     <span class="ei-title">
       <mat-icon>local_hospital</mat-icon>
@@ -150,8 +151,18 @@
             <div><dt>תאריך דיווח</dt><dd>{{ selected.displayDate || '—' }}</dd></div>
             <div><dt>נוצר על ידי</dt><dd>{{ selected.CreatedBy || '—' }}</dd></div>
           </dl>
-          <p class="limit">
-            FetchEmergencyInfrastructureReportHistory מחזיר כותרת דיווח בלבד. אין מתודה לקבלת כמויות המלאי של דיווח לפי ReportID.
+          <div class="detail-loading" *ngIf="detailLoading">
+            <mat-spinner diameter="28"></mat-spinner>
+            <span>טוען נתוני דיווח…</span>
+          </div>
+          <div class="detail-actions">
+            <button mat-stroked-button type="button" (click)="exportSelected()" [disabled]="!canExportSelected || detailLoading">
+              <mat-icon>get_app</mat-icon>
+              ייצוא XML לדיווח זה
+            </button>
+          </div>
+          <p class="limit" *ngIf="!detailLoading && !canExportSelected">
+            לא נטענו נתוני משאבים לדיווח זה. דיווחים שנשמרו במהלך הסשן הנוכחי ניתנים לייצוא.
           </p>
         </div>
       </mat-card>

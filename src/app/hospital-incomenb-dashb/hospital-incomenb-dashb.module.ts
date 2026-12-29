@@ -9,6 +9,7 @@ import { GoogleChartsIncomeNBComponent } from './google-charts/google-charts.com
 // import { ChargingGroupsComponent } from './google-charts/charging-groups.component';
 import { HospitalIncomeNBDashbComponent } from './hospital-incomenb-dashb.component';
 import { TableComponent } from '../shared/dataTable';
+import { SharedDataTableModule } from '../shared/shared-data-table.module';
 
 // Angular Material Modules
 import { MatCardModule } from '@angular/material/card';
@@ -26,6 +27,7 @@ import { GroupDashboardComponent } from './group-dashboard.component';
 // import { DepartmentDashboardComponent } from './department-dashboard.component';
 import { HospitalIncomeDashbRoutingModule } from './hospital-incomenb-dashb-routing.module';
 import { MatTabsModule } from '@angular/material/tabs';
+import { ReportsHomeBackButtonModule } from '../shared/components/reports-home-back-button/reports-home-back-button.module';
 
 
 
@@ -39,12 +41,10 @@ const routes: Routes = [
 @NgModule({
   declarations: [
     GoogleChartsIncomeNBComponent,
-    TableComponent,
     // ChargingGroupsComponent,
     //HospitalIncomeDashbComponent,
     // DepartmentDashboardComponent,
-    // GroupDashboardComponent
-    
+    GroupDashboardComponent,
   ],
   imports: [
     CommonModule,
@@ -65,7 +65,9 @@ const routes: Routes = [
     MatIconModule,
     MatSortModule,
     MatExpansionModule,
-    MatTabsModule
+    MatTabsModule,
+    ReportsHomeBackButtonModule,
+    SharedDataTableModule,
   ],
   entryComponents: [GroupDashboardComponent],
   // exports: [DepartmentDashboardComponent],

@@ -49,6 +49,7 @@ export interface Supplier {
   ndaSignedBy: string | null;
   ndaSigned: string | null;
   cloudCommitteeFormStatus: string | null;
+  privacyProtection: string | null;
   infosecQuestionnaireDocStatus: string | null;
   procurementTechQuestionnaireStatus: string | null;
   businessContinuityRisk: string | null;
@@ -69,6 +70,11 @@ export interface Supplier {
   updatedAt: string | null;
   hativaApproved: string | null;
   isCloudProduct: string | null;
+  supplierContacted: boolean | null;
+  contactedDate: string | null;
+  supplierAnswered: boolean | null;
+  answeredDate: string | null;
+  extraContacts?: SupplierContact[];
 
   // Computed / DB-computed (server-provided, read-only)
   isDivision: boolean;
@@ -106,6 +112,12 @@ export interface SupplierOptions {
   supplierFoldersBasePath: string | null;
 }
 
+export interface SupplierContact {
+  contacPerson: string;
+  email: string;
+  phone: string;
+}
+
 export function emptySupplier(): SupplierUpsert {
   return {
     name: '',
@@ -122,6 +134,7 @@ export function emptySupplier(): SupplierUpsert {
     ndaSignedBy: '',
     ndaSigned: '',
     cloudCommitteeFormStatus: '',
+    privacyProtection: '',
     infosecQuestionnaireDocStatus: '',
     procurementTechQuestionnaireStatus: '',
     businessContinuityRisk: '',
@@ -140,5 +153,10 @@ export function emptySupplier(): SupplierUpsert {
     extraDocuments: [],
     hativaApproved: '',
     isCloudProduct: '',
+    supplierContacted: false,
+    contactedDate: null,
+    supplierAnswered: false,
+    answeredDate: null,
+    extraContacts: [],
   };
 }

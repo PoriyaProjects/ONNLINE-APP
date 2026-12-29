@@ -21,6 +21,7 @@ import { MatProgressBarModule } from '@angular/material/progress-bar';
 
 import { HospitalCurrentPatientsDashboardComponent } from './hospital-current-patients-dashboard.component';
 import { HospitalCurrentPatientsDashboardRoutingModule } from './hospital-current-patients-dashboard-routing.module';
+import { ReportsHomeBackButtonModule } from '../shared/components/reports-home-back-button/reports-home-back-button.module';
 
 @NgModule({
   declarations: [
@@ -31,6 +32,7 @@ import { HospitalCurrentPatientsDashboardRoutingModule } from './hospital-curren
     ReactiveFormsModule,
     FormsModule,
     HospitalCurrentPatientsDashboardRoutingModule,
+    ReportsHomeBackButtonModule,
     MatToolbarModule,
     MatButtonModule,
     MatButtonToggleModule,

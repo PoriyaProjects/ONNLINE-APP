@@ -22,6 +22,7 @@ import { NpsApprovalTimelineComponent } from './components/approval-timeline.com
 import { NpsPermissionMatrixComponent } from './components/permission-matrix.component';
 import { NpsRequestStatusBadgeComponent } from './components/request-status-badge.component';
 import { NpsPermissionsRoutingModule } from './nps-permissions-routing.module';
+import { CustomMaterialModule } from '../core/material.module';
 import { NpsShellComponent } from './nps-shell.component';
 import { NpsAuditPageComponent } from './pages/nps-audit-page.component';
 import { NpsActionsPageComponent } from './pages/nps-actions-page.component';
@@ -78,6 +79,7 @@ import { NpsManagerPermissionGrantsPageComponent } from './pages/nps-manager-per
     MatSnackBarModule,
     MatIconModule,
     MatExpansionModule,
+    CustomMaterialModule,
   ],
 })
 export class NpsPermissionsModule {}

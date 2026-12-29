@@ -252,6 +252,17 @@ dl {
   }
 }
 
+.detail-actions {
+  margin-top: 0.75rem;
+}
+
+.detail-loading {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  margin-top: 0.75rem;
+}
+
 .limit {
   margin: 0.75rem 0 0.25rem;
   padding: 0.6rem 0.75rem;

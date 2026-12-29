@@ -13,6 +13,7 @@ import { DpNotificationsComponent } from './pages/notifications/dp-notifications
 import { DpSettingsComponent } from './pages/settings/dp-settings.component';
 import { DpTemplatesComponent } from './pages/templates/dp-templates.component';
 import { DoctorsPermissionsRoutingModule } from './doctors-permissions-routing.module';
+import { CustomMaterialModule } from '../core/material.module';
 import { DoctorsPermissionsShellComponent } from './doctors-permissions-shell.component';
 
 @NgModule({
@@ -29,6 +30,6 @@ import { DoctorsPermissionsShellComponent } from './doctors-permissions-shell.co
     DpNotificationsComponent,
     DpSettingsComponent,
   ],
-  imports: [CommonModule, FormsModule, DoctorsPermissionsRoutingModule, MatSnackBarModule],
+  imports: [CommonModule, FormsModule, DoctorsPermissionsRoutingModule, MatSnackBarModule, CustomMaterialModule],
 })
 export class DoctorsPermissionsModule {}

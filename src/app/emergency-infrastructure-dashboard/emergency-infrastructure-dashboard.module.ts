@@ -14,6 +14,7 @@ import { MatToolbarModule } from '@angular/material/toolbar';
 
 import { EmergencyInfrastructureDashboardRoutingModule } from './emergency-infrastructure-dashboard-routing.module';
 import { EmergencyInfrastructureDashboardComponent } from './emergency-infrastructure-dashboard.component';
+import { ReportsHomeBackButtonModule } from '../shared/components/reports-home-back-button/reports-home-back-button.module';
 
 @NgModule({
   declarations: [EmergencyInfrastructureDashboardComponent],
@@ -21,6 +22,7 @@ import { EmergencyInfrastructureDashboardComponent } from './emergency-infrastru
     CommonModule,
     ReactiveFormsModule,
     EmergencyInfrastructureDashboardRoutingModule,
+    ReportsHomeBackButtonModule,
     MatToolbarModule,
     MatCardModule,
     MatFormFieldModule,

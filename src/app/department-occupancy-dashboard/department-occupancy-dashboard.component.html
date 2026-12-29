@@ -1,0 +1,232 @@
+<section class="occupancy-dashboard" dir="rtl">
+<app-reports-home-back-button></app-reports-home-back-button>
+  <header class="dashboard-header">
+    <div>
+      <h1>תפוסת מחלקות</h1>
+      <p class="subtitle">דשבורד תפוסת מיטות ומטופלים במחלקות בית החולים</p>
+    </div>
+    <div class="header-meta">
+      <span>תאריך דיווח: {{ formatReportDateTime(data.reportDateTime) }}</span>
+      <span>עדכון אחרון: {{ lastUpdated ? (lastUpdated | date:'dd/MM/yyyy HH:mm:ss') : '—' }}</span>
+      <mat-spinner *ngIf="loading" diameter="22"></mat-spinner>
+      <button mat-raised-button color="primary" type="button" (click)="exportXml()" [disabled]="!data.departments.length || loading">
+        <mat-icon>file_download</mat-icon>
+        Export XML
+      </button>
+      <button mat-stroked-button type="button" (click)="refresh()" [disabled]="loading">
+        <mat-icon>refresh</mat-icon>
+        רענון
+      </button>
+    </div>
+  </header>
+
+  <p class="error-banner" *ngIf="errorMessage">{{ errorMessage }}</p>
+
+  <div class="loading-panel" *ngIf="loading && !data.departments.length && !errorMessage">
+    <mat-spinner diameter="48"></mat-spinner>
+    <span>טוען נתונים...</span>
+  </div>
+
+  <div class="filters-panel" *ngIf="data.departments.length || !loading">
+    <mat-form-field appearance="outline" class="filter-field filter-search">
+      <mat-label>חיפוש לפי שם או קוד מחלקה</mat-label>
+      <input matInput [(ngModel)]="searchText" (ngModelChange)="applyFilters()" />
+      <mat-icon matSuffix>search</mat-icon>
+    </mat-form-field>
+
+    <mat-form-field appearance="outline" class="filter-field">
+      <mat-label>סוג מחלקה</mat-label>
+      <mat-select [(ngModel)]="selectedDepartmentType" (selectionChange)="applyFilters()">
+        <mat-option value="">הכל</mat-option>
+        <mat-option *ngFor="let type of departmentTypes" [value]="type">{{ type }}</mat-option>
+      </mat-select>
+    </mat-form-field>
+
+    <mat-checkbox [(ngModel)]="onlyWithPatients" (change)="applyFilters()">רק מחלקות עם מטופלים</mat-checkbox>
+    <mat-checkbox [(ngModel)]="onlyWithRisk" (change)="applyFilters()">רק מחלקות עם מטופלים בסיכון</mat-checkbox>
+
+    <button mat-stroked-button type="button" (click)="resetFilters()">איפוס סינון</button>
+  </div>
+
+  <div class="kpi-grid" *ngIf="data.departments.length">
+    <mat-card class="kpi-card">
+      <mat-icon>domain</mat-icon>
+      <div class="kpi-value">{{ summary.totalDepartments | number }}</div>
+      <div class="kpi-label">סה״כ מחלקות</div>
+    </mat-card>
+    <mat-card class="kpi-card">
+      <mat-icon>people</mat-icon>
+      <div class="kpi-value">{{ summary.totalPatients | number }}</div>
+      <div class="kpi-label">סה״כ מטופלים במחלקות</div>
+    </mat-card>
+    <mat-card class="kpi-card">
+      <mat-icon>hotel</mat-icon>
+      <div class="kpi-value">{{ summary.totalPlannedBeds | number }}</div>
+      <div class="kpi-label">סה״כ מיטות מתוכננות</div>
+    </mat-card>
+    <mat-card class="kpi-card">
+      <mat-icon>login</mat-icon>
+      <div class="kpi-value">{{ summary.totalAdmissionsToday | number }}</div>
+      <div class="kpi-label">סה״כ כניסות היום</div>
+    </mat-card>
+    <mat-card class="kpi-card">
+      <mat-icon>logout</mat-icon>
+      <div class="kpi-value">{{ summary.totalDischargesToday | number }}</div>
+      <div class="kpi-label">סה״כ יציאות היום</div>
+    </mat-card>
+    <mat-card class="kpi-card kpi-card--risk">
+      <mat-icon>warning</mat-icon>
+      <div class="kpi-value">{{ summary.totalPatientsAtRisk | number }}</div>
+      <div class="kpi-label">סה״כ מטופלים בסיכון</div>
+    </mat-card>
+  </div>
+
+  <mat-card class="table-card" *ngIf="data.departments.length">
+    <div class="table-head">
+      <h2>רשימת מחלקות</h2>
+      <span>{{ filteredCount | number }} מחלקות מוצגות</span>
+    </div>
+
+    <div class="table-wrapper">
+      <table mat-table [dataSource]="dataSource" matSort class="departments-table">
+        <ng-container matColumnDef="department_name">
+          <th mat-header-cell *matHeaderCellDef mat-sort-header>שם מחלקה</th>
+          <td mat-cell *matCellDef="let row">{{ row.department_name || '—' }}</td>
+        </ng-container>
+
+        <ng-container matColumnDef="department_code">
+          <th mat-header-cell *matHeaderCellDef mat-sort-header>קוד מחלקה</th>
+          <td mat-cell *matCellDef="let row">{{ row.department_code || '—' }}</td>
+        </ng-container>
+
+        <ng-container matColumnDef="department_type">
+          <th mat-header-cell *matHeaderCellDef mat-sort-header>סוג מחלקה</th>
+          <td mat-cell *matCellDef="let row">{{ row.department_type || '—' }}</td>
+        </ng-container>
+
+        <ng-container matColumnDef="department_description">
+          <th mat-header-cell *matHeaderCellDef mat-sort-header>תיאור מחלקה</th>
+          <td mat-cell *matCellDef="let row">{{ row.department_description || '—' }}</td>
+        </ng-container>
+
+        <ng-container matColumnDef="daily_bed_count">
+          <th mat-header-cell *matHeaderCellDef mat-sort-header>מספר מיטות מתוכנן</th>
+          <td mat-cell *matCellDef="let row">{{ row.daily_bed_count | number }}</td>
+        </ng-container>
+
+        <ng-container matColumnDef="daily_present_situation">
+          <th mat-header-cell *matHeaderCellDef mat-sort-header>מטופלים נוכחיים</th>
+          <td mat-cell *matCellDef="let row">{{ row.daily_present_situation | number }}</td>
+        </ng-container>
+
+        <ng-container matColumnDef="daily_danger_cases">
+          <th mat-header-cell *matHeaderCellDef mat-sort-header>מטופלים בסיכון</th>
+          <td mat-cell *matCellDef="let row" [class.cell-risk]="row.daily_danger_cases > 0">
+            {{ row.daily_danger_cases | number }}
+          </td>
+        </ng-container>
+
+        <ng-container matColumnDef="daily_discharged_today">
+          <th mat-header-cell *matHeaderCellDef mat-sort-header>שוחררו היום</th>
+          <td mat-cell *matCellDef="let row">{{ row.daily_discharged_today | number }}</td>
+        </ng-container>
+
+        <ng-container matColumnDef="daily_in_regular">
+          <th mat-header-cell *matHeaderCellDef mat-sort-header>כניסות רגילות</th>
+          <td mat-cell *matCellDef="let row">{{ row.daily_in_regular | number }}</td>
+        </ng-container>
+
+        <ng-container matColumnDef="daily_in_transfer">
+          <th mat-header-cell *matHeaderCellDef mat-sort-header>כניסות בהעברה</th>
+          <td mat-cell *matCellDef="let row">{{ row.daily_in_transfer | number }}</td>
+        </ng-container>
+
+        <ng-container matColumnDef="daily_in_urgent">
+          <th mat-header-cell *matHeaderCellDef mat-sort-header>כניסות דחופות</th>
+          <td mat-cell *matCellDef="let row">{{ row.daily_in_urgent | number }}</td>
+        </ng-container>
+
+        <ng-container matColumnDef="daily_out_deceased">
+          <th mat-header-cell *matHeaderCellDef mat-sort-header>יציאות עקב פטירה</th>
+          <td mat-cell *matCellDef="let row">{{ row.daily_out_deceased | number }}</td>
+        </ng-container>
+
+        <ng-container matColumnDef="daily_out_regular">
+          <th mat-header-cell *matHeaderCellDef mat-sort-header>שחרורים רגילים</th>
+          <td mat-cell *matCellDef="let row">{{ row.daily_out_regular | number }}</td>
+        </ng-container>
+
+        <ng-container matColumnDef="daily_out_transfer">
+          <th mat-header-cell *matHeaderCellDef mat-sort-header>העברות החוצה</th>
+          <td mat-cell *matCellDef="let row">{{ row.daily_out_transfer | number }}</td>
+        </ng-container>
+
+        <tr mat-header-row *matHeaderRowDef="displayedColumns; sticky: true"></tr>
+        <tr
+          mat-row
+          *matRowDef="let row; columns: displayedColumns"
+          class="data-row"
+          [class.data-row--selected]="selectedRow === row"
+          (click)="openDetails(row)"
+        ></tr>
+      </table>
+    </div>
+
+    <div class="empty-filter" *ngIf="!filteredCount">אין מחלקות העונות לסינון</div>
+  </mat-card>
+
+  <mat-card class="details-card" *ngIf="detailsOpen && selectedRow">
+    <div class="details-head">
+      <div>
+        <h2>פרטי מחלקה</h2>
+        <p>{{ selectedRow.department_name }} ({{ selectedRow.department_code || '—' }})</p>
+      </div>
+      <button mat-icon-button type="button" aria-label="סגירה" (click)="closeDetails()">
+        <mat-icon>close</mat-icon>
+      </button>
+    </div>
+
+    <div class="details-grid">
+      <div class="detail-item">
+        <span class="detail-label">מיטות מוגברות קריטיות — בפועל</span>
+        <span class="detail-value">{{ selectedRow.actual_critical_enhanced_beds | number }}</span>
+      </div>
+      <div class="detail-item">
+        <span class="detail-label">מיטות מוגברות קריטיות — תפוסות</span>
+        <span class="detail-value">{{ selectedRow.occupied_critical_enhanced_beds | number }}</span>
+      </div>
+      <div class="detail-item">
+        <span class="detail-label">מצב נוכחי</span>
+        <span class="detail-value">{{ selectedRow.daily_present_situation | number }}</span>
+      </div>
+      <div class="detail-item">
+        <span class="detail-label">מטופלים בסיכון</span>
+        <span class="detail-value">{{ selectedRow.daily_danger_cases | number }}</span>
+      </div>
+      <div class="detail-item">
+        <span class="detail-label">ימי אשפוז (יומי)</span>
+        <span class="detail-value">{{ selectedRow.daily_hospital_days | number }}</span>
+      </div>
+      <div class="detail-item">
+        <span class="detail-label">כניסות היום</span>
+        <span class="detail-value">{{ admissionsToday(selectedRow) | number }}</span>
+      </div>
+      <div class="detail-item">
+        <span class="detail-label">יציאות היום</span>
+        <span class="detail-value">{{ dischargesToday(selectedRow) | number }}</span>
+      </div>
+      <div class="detail-item">
+        <span class="detail-label">ימי שחרור (יומי)</span>
+        <span class="detail-value">{{ selectedRow.daily_released_days | number }}</span>
+      </div>
+      <div class="detail-item">
+        <span class="detail-label">תפוסה אתמול</span>
+        <span class="detail-value">{{ selectedRow.previous_day_occupancy | number }}</span>
+      </div>
+      <div class="detail-item detail-item--full" *ngIf="selectedRow.comments">
+        <span class="detail-label">הערות</span>
+        <span class="detail-value">{{ selectedRow.comments }}</span>
+      </div>
+    </div>
+  </mat-card>
+</section>

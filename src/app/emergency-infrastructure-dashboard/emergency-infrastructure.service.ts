@@ -8,7 +8,19 @@ import {
   EmergencyInfrastructureReportDto,
   EmergencyInfrastructureResourceDto,
   EmergencyResourceKey,
+  emptyInfrastructureResource,
 } from './emergency-infrastructure.models';
+
+const RESOURCE_KEYS: EmergencyResourceKey[] = [
+  'Oxygen',
+  'Diesel',
+  'Water',
+  'Medication',
+  'DryFood',
+  'MedicalFood',
+  'Ventilators',
+  'PortableRO',
+];
 
 const BASE_URL = (environment.url || '').replace(/\/?$/, '/');
 
@@ -69,6 +81,55 @@ function field(raw: any, name: string): unknown {
   const lower = name.toLowerCase();
   const key = Object.keys(raw).find((item) => item.toLowerCase() === lower);
   return key ? raw[key] : undefined;
+}
+
+function mapResource(raw: unknown): EmergencyInfrastructureResourceDto {
+  const row = raw && typeof raw === 'object' ? (raw as Record<string, unknown>) : {};
+  const shortage = field(row, 'Shortage');
+  return {
+    ActualQty: numField(field(row, 'ActualQty')),
+    AvgDailyCons: numField(field(row, 'AvgDailyCons')),
+    Shortage: shortage === true || shortage === 'true' || shortage === 1 || shortage === '1'
+      ? true
+      : shortage === false || shortage === 'false' || shortage === 0 || shortage === '0'
+        ? false
+        : null,
+    Remarks: text(field(row, 'Remarks')),
+  };
+}
+
+function numField(value: unknown): number | null {
+  if (value == null || value === '') {
+    return null;
+  }
+  const n = Number(value);
+  return isFinite(n) ? n : null;
+}
+
+function mapReport(raw: unknown): EmergencyInfrastructureReportDto {
+  const row = raw && typeof raw === 'object' ? (raw as Record<string, unknown>) : {};
+  const dto: EmergencyInfrastructureReportDto = {
+    ReportID: Number(field(row, 'ReportID')) || undefined,
+    ReportDateTime: text(field(row, 'ReportDateTime')),
+    InstituteID: text(field(row, 'InstituteID')) || text(field(row, 'InstituteId')),
+    InstituteDesc: text(field(row, 'InstituteDesc')),
+    CreatedBy: text(field(row, 'CreatedBy')),
+    Oxygen: emptyInfrastructureResource(),
+    Diesel: emptyInfrastructureResource(),
+    Water: emptyInfrastructureResource(),
+    Medication: emptyInfrastructureResource(),
+    DryFood: emptyInfrastructureResource(),
+    MedicalFood: emptyInfrastructureResource(),
+    Ventilators: emptyInfrastructureResource(),
+    PortableRO: emptyInfrastructureResource(),
+  };
+  RESOURCE_KEYS.forEach((key) => {
+    const nested = field(row, key);
+    if (nested != null) {
+      dto[key] = mapResource(nested);
+    }
+  });
+  return dto;
 }
 
 function mapHistory(raw: any): EmergencyInfrastructureHistoryRow {
@@ -139,6 +200,15 @@ export class EmergencyInfrastructureService {
       .post(`${BASE_URL}FetchEmergencyInfrastructureReportHistory`, {}, { headers: JSON_HEADERS })
       .pipe(
         map((response) => asRows(response).map(mapHistory).sort((a, b) => b.ReportID - a.ReportID)),
+        catchError(asmxError),
+      );
+  }
+
+  fetchById(reportId: number): Observable<EmergencyInfrastructureReportDto> {
+    return this.http
+      .post(`${BASE_URL}FetchEmergencyInfrastructureReportById`, { reportId }, { headers: JSON_HEADERS })
+      .pipe(
+        map((response) => mapReport(unwrap<unknown>(response))),
         catchError(asmxError),
       );
   }

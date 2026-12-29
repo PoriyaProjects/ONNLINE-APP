@@ -1,4 +1,5 @@
 <div class="sup-root" dir="rtl">
+<app-reports-home-back-button></app-reports-home-back-button>
   <div class="page">
     <div class="page-head">
       <div>
@@ -6,13 +7,14 @@
         <div class="sub">{{ suppliers.length }} ספקים במערכת</div>
       </div>
       <div class="page-head-actions">
-        <button class="btn-reset" type="button" (click)="openDocTypes()">⚙ ניהול מסמכים וקטגוריות</button>
+        <app-folder-tree [folders]="myFolders">תיקיות</app-folder-tree>
+        <button class="btn-reset" type="button" (click)="openQuestionnaires()">שאלונים לספקים</button>
+        <button class="btn-reset" type="button" (click)="openDocTypes()">⚙ ניהול מסמכים</button>
         <button class="btn-primary" type="button" (click)="openCreate()">+ הוסף ספק חדש</button>
       </div>
     </div>
 
     <div class="warn-note" style="color: var(--status-critical);" *ngIf="errorMessage">{{ errorMessage }}</div>
-    <div class="warn-note" *ngIf="supplierNotFoundMessage">{{ supplierNotFoundMessage }}</div>
 
     <div class="filterbar">
       <div class="filter-rows">
@@ -57,6 +59,10 @@
       </div>
     </div>
 
+<div class="dashboard-split">
+  <div class="dashboard-right-col">
+
+
     <div class="kpi-row">
       <div class="kpi-card" style="--accent:var(--series-blue)">
         <div class="kpi-label">סה"כ ספקים</div>
@@ -70,6 +76,10 @@
       <div class="kpi-card" style="--accent:var(--series-violet)">
         <div class="kpi-label">לא נוצר קשר כלל</div>
         <div><span class="kpi-value">{{ kpis.neverContacted }}</span><span class="kpi-unit">ספקים</span></div>
+      </div>
+      <div class="kpi-card" style="--accent:var(--series-magenta)">
+        <div class="kpi-label">ספקים קריטיים</div>
+        <div><span class="kpi-value">{{ kpis.totalCritical }}</span><span class="kpi-unit">ספקים</span></div>
       </div>
     </div>
 
@@ -106,32 +116,58 @@
       <div class="card">
         <div class="card-head">
           <div>
-            <div class="card-title">קריטי / לא קריטי</div>
-            <div class="card-sub">{{ criticalityDistribution.total }} ספקים · לפי טבלת הסיכונים (DB)</div>
-          </div>
-        </div>
-        <div class="hbar-row" *ngFor="let bar of criticalityDistribution.bars">
-          <span class="hbar-name">{{ bar.label }}</span>
-          <span class="hbar-track"><span class="hbar-fill" [style]="'width:' + bar.pct + '%; background:' + bar.color"></span></span>
-          <span class="hbar-val">{{ bar.count }}</span>
-        </div>
-      </div>
-      <div class="card">
-        <div class="card-head">
-          <div>
             <div class="card-title">מוסמך ISO</div>
             <div class="card-sub">{{ isoDistribution.total }} ספקים</div>
           </div>
         </div>
         <div class="hbar-row" *ngFor="let bar of isoDistribution.bars">
           <span class="hbar-name">{{ bar.label }}</span>
-          <span class="hbar-track"><span class="hbar-fill" [style]="'width:' + bar.pct + '%; background:' + bar.color"></span></span>
+          <span class="hbar-track"><span class="hbar-fill"
+              [style]="'width:' + bar.pct + '%; background:' + bar.color"></span></span>
           <span class="hbar-val">{{ bar.count }}</span>
         </div>
       </div>
     </div>
-
+  </div>
+  <div class="dashboard-left-col">
     <div class="card">
+      <span class="th-sub">מס' הספקים שלא ענו: {{ contactedSuppliers.length }}</span>
+      <div class="table-wrap">
+        <table class="mini">
+          <thead>
+            <tr>
+              <th><span class="th-main">שם הספק</span></th>
+              <th style="text-align: center;">
+                <span class="th-main">סטטוס תשובה</span><span class="th-sub">לחץ לסימון שהתקבלה תשובה</span>
+              </th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr *ngIf="loading">
+              <td colspan="2">טוען נתונים…</td>
+            </tr>
+            <ng-container *ngIf="!loading">
+              <tr *ngFor="let s of contactedSuppliers" (click)="openEdit(s)" style="cursor:pointer">
+                <td>
+                  <div class="name-cell" [style.color]="isOverdue(s) ? '#dc2626' : null"> {{ s.name }} </div>
+                </td>
+                <td (click)="$event.stopPropagation()" style="text-align: center;">
+                  <input type="checkbox" [checked]="s.supplierAnswered" (change)="toggleAnswered(s, $event)"
+                    title="סמן שהתקבלה תשובה" style="width: 18px; height: 18px; cursor: pointer;" />
+                </td>
+              </tr>
+              <tr *ngIf="!contactedSuppliers.length">
+                <td colspan="2">אין ספקים שלא ענו</td>
+              </tr>
+            </ng-container>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+</div>
+
+  <div class="card">
       <div class="card-head">
         <div>
           <div class="card-title">כל הספקים</div>
@@ -147,6 +183,7 @@
                 <span class="th-main">שם הספק <span class="sort-arrow">{{ sortDir === 1 ? '↑' : '↓' }}</span></span>
                 <span class="th-sub">לחץ למיון א׳–ת׳</span>
               </th>
+              <th><span class="th-main">קריטי / לא קריטי</span><span class="th-sub">האם קריטי או לא</span></th>
               <th><span class="th-main">סטטוס</span><span class="th-sub">מצב הספק במערכת</span></th>
               <th><span class="th-main">חטיבה</span><span class="th-sub">שיוך לחטיבה / משרד הבריאות</span></th>
               <th><span class="th-main">ענן / לא ענן</span><span class="th-sub">האם מבוסס שירותי ענן</span></th>
@@ -160,6 +197,12 @@
                 <td>
                   <div class="name-cell">{{ s.name }}</div>
                   <div class="sub-cell" *ngIf="s.isMohSuspect">⚠ חשד חטיבה — מייל moh.gov.il</div>
+                </td>
+                <td>
+                  <span class="pill" [class]="s.criticalityTier === 'לא קריטי' ? 'pill good' : (s.criticalityTier === 'קריטי' ? 'pill critical' : 'pill muted')">
+                    <span class="pill-dot" style="background:currentColor"></span>
+                    <span> {{s.criticalityTier || 'לא הוגדר'}} </span>
+                  </span>
                 </td>
                 <td>
                   <span class="pill" [class]="s.status === 'פעיל' ? 'good' : 'critical'">

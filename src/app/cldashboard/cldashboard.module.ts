@@ -124,7 +124,7 @@ import { MaterialWrapper } from '../shared/components/material-wrapper.module';
     MatButtonModule,
     MatRadioModule,
     MaterialWrapper,
-    NgSelectModule
+    NgSelectModule,
   ],
   exports: [
     FullPageDashboardComponent,

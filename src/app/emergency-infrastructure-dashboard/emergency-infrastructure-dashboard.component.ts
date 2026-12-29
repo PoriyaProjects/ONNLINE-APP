@@ -4,8 +4,10 @@ import { MatSnackBar } from '@angular/material/snack-bar';
 import {
   EmergencyInfrastructureHistoryRow,
   EmergencyInfrastructureReportDto,
+  EmergencyInfrastructureResourceDto,
   EmergencyResourceItem,
   EmergencyResourceKey,
+  emptyInfrastructureResource,
 } from './emergency-infrastructure.models';
 import { EmergencyInfrastructureService } from './emergency-infrastructure.service';
 import { buildEmergencyInfrastructureXml, emergencyInfrastructureFileName } from './emergency-infrastructure-xml';
@@ -72,9 +74,12 @@ export class EmergencyInfrastructureDashboardComponent implements OnInit {
   form: FormGroup;
   history: EmergencyInfrastructureHistoryRow[] = [];
   selected: EmergencyInfrastructureHistoryRow | null = null;
+  selectedReport: EmergencyInfrastructureReportDto | null = null;
   savingKey: EmergencyResourceKey | null = null;
   historyLoading = false;
+  detailLoading = false;
   private lastSavedReport: EmergencyInfrastructureReportDto | null = null;
+  private readonly reportCache = new Map<number, EmergencyInfrastructureReportDto>();
 
   constructor(
     private fb: FormBuilder,
@@ -135,11 +140,11 @@ export class EmergencyInfrastructureDashboardComponent implements OnInit {
     ).subscribe(
       (reportId) => {
         this.savingKey = null;
-        if (!isFinite(reportId)) {
+        if (!isFinite(reportId) || reportId <= 0) {
           this.notify(label + ': השמירה נכשלה', 5000);
           return;
         }
-        this.rememberResource(key, resource);
+        this.rememberResource(reportId, key, resource);
         this.notify(label + ' נשמר. מספר דיווח: ' + reportId);
         this.loadHistory();
       },
@@ -150,43 +155,179 @@ export class EmergencyInfrastructureDashboardComponent implements OnInit {
     );
   }
 
-  private rememberResource(key: EmergencyResourceKey, resource: EmergencyInfrastructureReportDto[EmergencyResourceKey]): void {
-    if (!this.lastSavedReport) {
-      this.lastSavedReport = {
-        InstituteID: INSTITUTE_ID,
-        InstituteDesc: INSTITUTE_NAME,
-        CreatedBy: stored('loginUserName') || `${stored('FirstName')} ${stored('LastName')}`.trim(),
-      } as EmergencyInfrastructureReportDto;
-    }
-    this.lastSavedReport[key] = resource;
-  }
-
   get canExportXml(): boolean {
-    return this.form.valid || this.hasAllResources(this.lastSavedReport);
+    return this.buildExportReport() != null;
   }
 
   exportXml(): void {
-    const report = this.form.valid ? this.toDto() : this.lastSavedReport;
+    const report = this.buildExportReport();
     if (!report) {
       this.notify('אין נתונים לייצוא');
       return;
     }
-    const now = new Date();
-    this.downloadXml(buildEmergencyInfrastructureXml(report, now), emergencyInfrastructureFileName(now));
+    this.downloadReport(report);
     this.notify('קובץ ה-XML הורד');
+  }
+
+  exportSelected(): void {
+    const report = this.selectedReport || (this.selected ? this.reportCache.get(this.selected.ReportID) : null);
+    if (!report) {
+      this.notify('אין נתוני משאבים לדיווח שנבחר');
+      return;
+    }
+    this.downloadReport(this.normalizeReport(report));
+    this.notify('קובץ ה-XML הורד');
+  }
+
+  get canExportSelected(): boolean {
+    if (!this.selected) {
+      return false;
+    }
+    if (this.selectedReport) {
+      return this.hasAnyResource(this.selectedReport);
+    }
+    const cached = this.reportCache.get(this.selected.ReportID);
+    return !!cached && this.hasAnyResource(cached);
   }
 
   selectReport(row: EmergencyInfrastructureHistoryRow): void {
     this.selected = row;
+    this.selectedReport = this.reportCache.get(row.ReportID) || null;
+    this.detailLoading = true;
+    this.api.fetchById(row.ReportID).subscribe(
+      (report) => {
+        const full = this.normalizeReport({ ...report, ReportID: row.ReportID });
+        this.selectedReport = full;
+        this.reportCache.set(row.ReportID, full);
+        this.detailLoading = false;
+      },
+      () => {
+        this.detailLoading = false;
+        if (!this.selectedReport) {
+          /* header-only history row; export uses cache when available */
+        }
+      },
+    );
   }
 
   closeDetails(): void {
     this.selected = null;
+    this.selectedReport = null;
   }
 
   resourceInvalid(key: string, field: string): boolean {
     const control = this.form.get(key + '.' + field);
     return !!control && control.invalid && control.touched;
+  }
+
+  private rememberResource(
+    reportId: number,
+    key: EmergencyResourceKey,
+    resource: EmergencyInfrastructureResourceDto,
+  ): void {
+    if (!this.lastSavedReport) {
+      this.lastSavedReport = {
+        ReportID: reportId,
+        ReportDateTime: new Date().toISOString(),
+        InstituteID: INSTITUTE_ID,
+        InstituteDesc: INSTITUTE_NAME,
+        CreatedBy: stored('loginUserName') || `${stored('FirstName')} ${stored('LastName')}`.trim(),
+        Oxygen: emptyInfrastructureResource(),
+        Diesel: emptyInfrastructureResource(),
+        Water: emptyInfrastructureResource(),
+        Medication: emptyInfrastructureResource(),
+        DryFood: emptyInfrastructureResource(),
+        MedicalFood: emptyInfrastructureResource(),
+        Ventilators: emptyInfrastructureResource(),
+        PortableRO: emptyInfrastructureResource(),
+      };
+    }
+    this.lastSavedReport.ReportID = reportId;
+    if (!this.lastSavedReport.ReportDateTime) {
+      this.lastSavedReport.ReportDateTime = new Date().toISOString();
+    }
+    this.lastSavedReport[key] = resource;
+    const snapshot = this.normalizeReport({ ...this.lastSavedReport });
+    this.lastSavedReport = snapshot;
+    this.reportCache.set(reportId, snapshot);
+    if (this.selected?.ReportID === reportId) {
+      this.selectedReport = snapshot;
+    } else if (this.selected && this.selected.ReportID !== reportId) {
+      this.selected = null;
+      this.selectedReport = null;
+    }
+  }
+
+  private buildExportReport(): EmergencyInfrastructureReportDto | null {
+    if (this.form.valid) {
+      return this.normalizeReport({
+        ...this.toDto(),
+        ReportID: this.lastSavedReport?.ReportID,
+        ReportDateTime: this.lastSavedReport?.ReportDateTime || new Date().toISOString(),
+      });
+    }
+    if (this.lastSavedReport?.ReportID && this.hasAnyResource(this.lastSavedReport)) {
+      return this.normalizeReport(this.mergeFormInto(this.lastSavedReport));
+    }
+    if (this.selectedReport && this.hasAnyResource(this.selectedReport)) {
+      return this.normalizeReport(this.selectedReport);
+    }
+    if (this.selected) {
+      const cached = this.reportCache.get(this.selected.ReportID);
+      if (cached && this.hasAnyResource(cached)) {
+        return this.normalizeReport(cached);
+      }
+    }
+    return null;
+  }
+
+  private mergeFormInto(base: EmergencyInfrastructureReportDto): EmergencyInfrastructureReportDto {
+    const merged = this.normalizeReport({ ...base });
+    RESOURCE_KEYS.forEach((key) => {
+      const group = this.form.get(key) as FormGroup;
+      if (group && !group.invalid) {
+        merged[key] = this.resourceFromGroup(group);
+      }
+    });
+    return merged;
+  }
+
+  private hasAnyResource(report: EmergencyInfrastructureReportDto): boolean {
+    return RESOURCE_KEYS.some((key) => this.isFilledResource(report[key]));
+  }
+
+  private isFilledResource(resource: EmergencyInfrastructureResourceDto | undefined): boolean {
+    if (!resource) {
+      return false;
+    }
+    return resource.ActualQty != null
+      || resource.AvgDailyCons != null
+      || resource.Shortage != null
+      || (resource.Remarks != null && resource.Remarks !== '');
+  }
+
+  private normalizeReport(report: EmergencyInfrastructureReportDto): EmergencyInfrastructureReportDto {
+    const normalized: EmergencyInfrastructureReportDto = {
+      ReportID: report.ReportID,
+      ReportDateTime: report.ReportDateTime,
+      InstituteID: report.InstituteID || INSTITUTE_ID,
+      InstituteDesc: report.InstituteDesc || INSTITUTE_NAME,
+      CreatedBy: report.CreatedBy || stored('loginUserName') || `${stored('FirstName')} ${stored('LastName')}`.trim(),
+      Oxygen: emptyInfrastructureResource(),
+      Diesel: emptyInfrastructureResource(),
+      Water: emptyInfrastructureResource(),
+      Medication: emptyInfrastructureResource(),
+      DryFood: emptyInfrastructureResource(),
+      MedicalFood: emptyInfrastructureResource(),
+      Ventilators: emptyInfrastructureResource(),
+      PortableRO: emptyInfrastructureResource(),
+    };
+    RESOURCE_KEYS.forEach((key) => {
+      if (report[key]) {
+        normalized[key] = { ...report[key] };
+      }
+    });
+    return normalized;
   }
 
   private resourceGroup(): FormGroup {
@@ -198,30 +339,61 @@ export class EmergencyInfrastructureDashboardComponent implements OnInit {
     });
   }
 
+  private resourceFromGroup(group: FormGroup): EmergencyInfrastructureResourceDto {
+    const item = group.getRawValue();
+    return {
+      ActualQty: Number(item.ActualQty),
+      AvgDailyCons: Number(item.AvgDailyCons),
+      Shortage: item.Shortage === true,
+      Remarks: item.Remarks == null ? '' : String(item.Remarks),
+    };
+  }
+
   private toDto(): EmergencyInfrastructureReportDto {
     const value = this.form.getRawValue();
     const dto = {
       InstituteID: INSTITUTE_ID,
       InstituteDesc: INSTITUTE_NAME,
       CreatedBy: stored('loginUserName') || `${stored('FirstName')} ${stored('LastName')}`.trim(),
+      Oxygen: emptyInfrastructureResource(),
+      Diesel: emptyInfrastructureResource(),
+      Water: emptyInfrastructureResource(),
+      Medication: emptyInfrastructureResource(),
+      DryFood: emptyInfrastructureResource(),
+      MedicalFood: emptyInfrastructureResource(),
+      Ventilators: emptyInfrastructureResource(),
+      PortableRO: emptyInfrastructureResource(),
     } as EmergencyInfrastructureReportDto;
     RESOURCE_KEYS.forEach((key) => {
-      const item = value[key];
-      dto[key] = {
-        ActualQty: Number(item.ActualQty),
-        AvgDailyCons: Number(item.AvgDailyCons),
-        Shortage: item.Shortage === true,
-        Remarks: item.Remarks == null ? '' : String(item.Remarks),
-      };
+      dto[key] = this.resourceFromGroup(this.form.get(key) as FormGroup);
     });
     return dto;
   }
 
-  private hasAllResources(report: EmergencyInfrastructureReportDto | null): boolean {
-    if (!report) {
-      return false;
+  private downloadReport(report: EmergencyInfrastructureReportDto): void {
+    const when = this.reportDate(report);
+    this.downloadXml(
+      buildEmergencyInfrastructureXml(report, when),
+      emergencyInfrastructureFileName(when),
+    );
+  }
+
+  private reportDate(report: EmergencyInfrastructureReportDto): Date {
+    if (report.ReportDateTime) {
+      const asmx = /\/Date\((-?\d+)/.exec(report.ReportDateTime);
+      const date = asmx ? new Date(Number(asmx[1])) : new Date(report.ReportDateTime);
+      if (!isNaN(date.getTime())) {
+        return date;
+      }
     }
-    return RESOURCE_KEYS.every((key) => !!report[key]);
+    if (this.selected?.ReportDateTime) {
+      const asmx = /\/Date\((-?\d+)/.exec(this.selected.ReportDateTime);
+      const date = asmx ? new Date(Number(asmx[1])) : new Date(this.selected.ReportDateTime);
+      if (!isNaN(date.getTime())) {
+        return date;
+      }
+    }
+    return new Date();
   }
 
   private downloadXml(xml: string, fileName: string): void {
@@ -240,8 +412,8 @@ export class EmergencyInfrastructureDashboardComponent implements OnInit {
     this.snackBar.open(message, 'סגור', { duration, horizontalPosition: 'center', verticalPosition: 'bottom' });
   }
 
-  private errorText(err: any, fallback: string): string {
-    const message = err && err.message ? String(err.message) : '';
+  private errorText(err: unknown, fallback: string): string {
+    const message = err && (err as Error).message ? String((err as Error).message) : '';
     const line = message.split('\n')[0].trim();
     if (!line || line === 'Unknown error') {
       return fallback;

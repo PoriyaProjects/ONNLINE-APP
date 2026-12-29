@@ -1,12 +1,12 @@
-import { Component, OnDestroy, OnInit } from '@angular/core';
-import { ActivatedRoute, ParamMap, Router } from '@angular/router';
-import { Subscription } from 'rxjs';
-import { Supplier, SupplierOptions } from '../supplier-compliance.models';
+import { Component, OnInit } from '@angular/core';
+import { Supplier, SupplierOptions, SupplierUpsert } from '../supplier-compliance.models';
 import { SupplierComplianceService } from '../supplier-compliance.service';
+import { Folders } from '../../dashboard/folder-tree/folder-tree.component';
+
 
 type FilterKey =
-  | 'division' | 'criticality'
-  | 'cloud' | 'systemType' | 'nature' | 'activeStatus';
+|'criticality'
+|'systemType' | 'nature' | 'activeStatus';
 
 interface FilterOption {
   key: string;
@@ -52,75 +52,64 @@ function isCloud(s: Supplier): 'yes' | 'no' | 'unset' {
   templateUrl: './supplier-compliance-dashboard.component.html',
   styleUrls: ['./supplier-compliance-dashboard.component.scss'],
 })
-export class SupplierComplianceDashboardComponent implements OnInit, OnDestroy {
+export class SupplierComplianceDashboardComponent implements OnInit {
   suppliers: Supplier[] = [];
   options: SupplierOptions | null = null;
   loading = true;
   errorMessage = '';
-
+  
   searchText = '';
   generalSearchText = '';
   selected: Record<FilterKey, string[]> = {
-    division: [], criticality: [],
-    cloud: [], systemType: [], nature: [], activeStatus: [],
+    criticality: [],
+    systemType: [], nature: [], activeStatus: [],
   };
-
+  
+  
   // Rebuilt only when data arrives — as a getter the option objects were recreated on
   // every change-detection pass and the native <select> kept falling back to "הכל".
   filterGroups: FilterGroup[] = [];
-
+  
   // Distinct supplier names for the search box's dropdown (native <datalist>).
   supplierNames: string[] = [];
+  
+  private readonly questionnairesFolderPath =
+    'G:\\אבטחת מידע\\0_פעילויות אבטחת מידע\\11_ספקים\\שאלונים לספקים 2026';
+
+  myFolders: Folders[] = [
+    {
+      Row_ID: '1',
+      Title: 'שאלונים לספקים',
+      Type: 'link',
+      Link: `onnline-open://${encodeURIComponent(this.questionnairesFolderPath)}`
+    }
+  ] as any[];
 
   sortDir: 1 | -1 = 1;
-
+  
   modalOpen = false;
   modalSupplier: Supplier | null = null;
   docTypesModalOpen = false;
-  supplierNotFoundMessage = '';
-
-  private routeSub?: Subscription;
-  private listReady = false;
-  private requestedSupplierId: number | null = null;
-
-  constructor(
-    private supplierService: SupplierComplianceService,
-    private route: ActivatedRoute,
-    private router: Router,
-  ) {}
-
+  
+  constructor(private supplierService: SupplierComplianceService) {}
+  
   ngOnInit(): void {
-    this.routeSub = this.route.paramMap.subscribe((params) => {
-      this.requestedSupplierId = this.readSupplierId(params);
-      this.tryOpenFromRoute();
-    });
     this.reload();
   }
-
-  ngOnDestroy(): void {
-    if (this.routeSub) this.routeSub.unsubscribe();
-  }
-
+  
   reload(): void {
     this.loading = true;
-    this.listReady = false;
     this.errorMessage = '';
     this.supplierService.getOptions().subscribe({
       next: (opts) => { this.options = opts; this.rebuildFilterGroups(); },
       error: () => { this.errorMessage = 'טעינת רשימות הבחירה נכשלה'; },
     });
     this.supplierService.getAll().subscribe({
-      next: (list) => {
-        this.suppliers = list;
-        this.loading = false;
-        this.listReady = true;
-        this.rebuildFilterGroups();
-        this.tryOpenFromRoute();
-      },
+      next: (list) => { this.suppliers = list; this.loading = false; this.rebuildFilterGroups(); },
       error: () => { this.errorMessage = 'טעינת רשימת הספקים נכשלה — יש לבדוק את החיבור לשרת'; this.loading = false; },
     });
   }
-
+  
   // Filter options for free-text fields come from the values actually present in the data,
   // not from the fixed option list — in production OperationType holds "אבטחת מידע" while
   // the fixed list says "מערכת אבטחת מידע", so the fixed-list filter matched 0 suppliers.
@@ -137,34 +126,19 @@ export class SupplierComplianceDashboardComponent implements OnInit, OnDestroy {
         key: v, label: v, count: counts.get(v) || 0,
         predicate: (s: Supplier) => ((get(s) || '').trim()) === v,
       }));
-  }
-
-  private rebuildFilterGroups(): void {
-    const all = this.suppliers;
+    }
+    
+    private rebuildFilterGroups(): void {
+      const all = this.suppliers;
     const count = (pred: (s: Supplier) => boolean) => all.filter(pred).length;
 
     const groups: FilterGroup[] = [
-      {
-        key: 'division', label: 'חטיבה/משרד הבריאות', hint: 'מגיע דרך משרד הבריאות?',
-        options: [
-          { key: 'not-division', label: 'לא מהחטיבה', count: count((s) => !s.isDivision), predicate: (s) => !s.isDivision },
-          { key: 'division', label: 'רק חטיבה', count: count((s) => s.isDivision), predicate: (s) => s.isDivision },
-        ],
-      },
       {
         key: 'criticality', label: 'קריטיות של ספק', hint: 'לפי טבלת הסיכונים (DB)',
         options: ['קריטי', 'לא קריטי', 'לא ידוע'].map((tier) => ({
           key: tier, label: tier, count: count((s) => s.criticalityTier === tier),
           predicate: (s: Supplier) => s.criticalityTier === tier,
         })),
-      },
-      {
-        key: 'cloud', label: 'ענן / לא ענן', hint: 'מבוסס שירותי ענן?',
-        options: [
-          { key: 'yes', label: 'ענן', count: count((s) => isCloud(s) === 'yes'), predicate: (s) => isCloud(s) === 'yes' },
-          { key: 'no', label: 'לא ענן', count: count((s) => isCloud(s) === 'no'), predicate: (s) => isCloud(s) === 'no' },
-          { key: 'unset', label: 'לא הוגדר', count: count((s) => isCloud(s) === 'unset'), predicate: (s) => isCloud(s) === 'unset' },
-        ],
       },
       {
         key: 'systemType', label: 'סוג מערכת', hint: 'מה הספק מספק',
@@ -190,6 +164,7 @@ export class SupplierComplianceDashboardComponent implements OnInit, OnDestroy {
       if (n) names.add(n);
     }
     this.supplierNames = Array.from(names).sort((a, b) => a.localeCompare(b, 'he', { sensitivity: 'base' }));
+    
   }
 
   // General search looks at every value in the supplier card, not just the name.
@@ -255,12 +230,14 @@ export class SupplierComplianceDashboardComponent implements OnInit, OnDestroy {
     const total = all.length;
     const approved = all.filter((s) => s.isApproved).length;
     const neverContacted = all.filter((s) => s.category === 'לא נוצר קשר').length;
+    const totalCritical = all.filter((s) => s.criticalityTier === 'קריטי').length;
     return {
       total,
       approvalPct: total ? Math.round((approved / total) * 100) : 0,
       approved,
       neverContacted,
       needsAttention: total - approved,
+      totalCritical,
     };
   }
 
@@ -360,28 +337,19 @@ export class SupplierComplianceDashboardComponent implements OnInit, OnDestroy {
   openEdit(supplier: Supplier): void {
     this.modalSupplier = supplier;
     this.modalOpen = true;
-    this.supplierNotFoundMessage = '';
-    if (this.route.snapshot.paramMap.get('id') !== String(supplier.id)) {
-      this.router.navigate(['/supplier-compliance', supplier.id]);
-    }
   }
 
   closeModal(): void {
     this.modalOpen = false;
-    this.modalSupplier = null;
-    if (this.route.snapshot.paramMap.has('id')) {
-      this.router.navigate(['/supplier-compliance']);
-    }
   }
 
   onSaved(): void {
     this.modalOpen = false;
-    this.modalSupplier = null;
-    if (this.route.snapshot.paramMap.has('id')) {
-      this.router.navigate(['/supplier-compliance']);
-      return;
-    }
     this.reload();
+  }
+
+  openQuestionnaires(): void {
+    window.location.href = `onnline-open://${encodeURIComponent(this.questionnairesFolderPath)}`;
   }
 
   openDocTypes(): void {
@@ -402,38 +370,40 @@ export class SupplierComplianceDashboardComponent implements OnInit, OnDestroy {
     return item.key;
   }
 
-  private readSupplierId(params: ParamMap): number | null {
-    const raw = params.get('id');
-    if (raw == null || raw === '') return null;
-    const id = Number(raw);
-    return Number.isInteger(id) ? id : Number.NaN;
+  get  contactedSuppliers(): Supplier[] {
+    return (this.sortedSuppliers || []).filter(s => s.supplierContacted === true && !s.supplierAnswered);
   }
 
-  private tryOpenFromRoute(): void {
-    if (!this.listReady || this.loading) return;
+  isOverdue(supplier: any): boolean {
+    if (!supplier?.contactedDate) return false;
 
-    const id = this.requestedSupplierId;
-    if (id == null) {
-      this.supplierNotFoundMessage = '';
-      return;
+    let dateObj: Date;
+    if (typeof supplier.contactedDate === 'string' && supplier.contactedDate.startsWith('/Date(')) {
+      const ms = parseInt(supplier.contactedDate.replace('/Date(', '').replace(')/', ''), 10);
+      dateObj = new Date(ms);
     }
-    if (Number.isNaN(id)) {
-      this.supplierNotFoundMessage = 'הספק לא נמצא';
-      this.modalOpen = false;
-      this.modalSupplier = null;
-      return;
+    else {
+      dateObj = new Date(supplier.contactedDate);
     }
 
-    const supplier = this.suppliers.find((s) => Number(s.id) === id);
-    if (!supplier) {
-      this.supplierNotFoundMessage = 'הספק לא נמצא';
-      this.modalOpen = false;
-      this.modalSupplier = null;
-      return;
-    }
+    const diffDays = (Date.now() - dateObj.getTime()) / (1000 * 60 * 60 * 24);
+    return diffDays >= 14;
+  }
 
-    this.supplierNotFoundMessage = '';
-    if (this.modalOpen && this.modalSupplier != null && Number(this.modalSupplier.id) === id) return;
-    this.openEdit(supplier);
+  toggleAnswered(supplier : Supplier, event: Event): void{
+    event.stopPropagation();
+
+    const dto: SupplierUpsert = {
+      ...supplier,
+      contactedDate: null,
+      answeredDate: null,
+      supplierAnswered: true
+    };
+
+    this.supplierService.update(supplier.id, dto).subscribe({
+      next: (updatedSupplier) => {
+        Object.assign(supplier, updatedSupplier);
+      }
+    });
   }
 }

@@ -89,7 +89,7 @@ import { CortinasnotificationComponent } from './cortinasnotification/cortinasno
 import { Covid19reportComponent } from './covid19report/covid19report.component';
 import { DashboardComponent } from './dashboard/dashboard.component';
 import { FeedLineComponent } from './dashboard/feed-line/feed-line.component';
-import { FolderTreeComponent } from './dashboard/folder-tree/folder-tree.component';
+import { FolderTreeModule } from './dashboard/folder-tree/folder-tree.module';
 import { NamerUserActionsComponent } from './dashboard/namer-user-actions/namer-user-actions.component';
 import { ShortcutFormDialogComponent } from './dashboard/shortcuts-management/shortcut-form-dialog/shortcut-form-dialog.component';
 import { ShortcutsManagementComponent } from './dashboard/shortcuts-management/shortcuts-management.component';
@@ -180,6 +180,7 @@ import { MotherChildeLinkComponent } from './mother-childe-link/mother-childe-li
 import { MrbaotComponent } from './mrbaot/mrbaot.component';
 import { NewBornComponent } from './new-born/new-born.component';
 import { DashboardConstructionBannerComponent } from './shared/components/dashboard-construction-banner/dashboard-construction-banner.component';
+import { ReportsHomeBackButtonModule } from './shared/components/reports-home-back-button/reports-home-back-button.module';
 import { ChartInDevelopmentComponent } from './shared/components/chart-in-development/chart-in-development.component';
 import { NewbornDashboardComponent } from './newborn-dashboard/newborn-dashboard.component';
 import { BirthsForCityPipe } from './newborn-dashboard/births-for-city.pipe';
@@ -547,7 +548,6 @@ const maskConfig: Partial<IConfig> = {
     SpreadsheetComponent,
     SpreadsheetsDashboardComponent,
     HospitalTonnageComponent,
-    FolderTreeComponent,
     FeedLineComponent,
     ClinicActivityDashboardComponent,
     CliniDataComponent,
@@ -622,7 +622,9 @@ const maskConfig: Partial<IConfig> = {
     //HospitalIncomeDashbComponent,
   ],
   imports: [
+    ReportsHomeBackButtonModule,
     SupplierComplianceModule,
+    FolderTreeModule,
     EmployeeFormCompletionModule,
     InfectionControlModule,
     ClinicsDashboardModule,

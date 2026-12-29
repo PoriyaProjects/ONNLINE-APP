@@ -17,6 +17,7 @@ import { InvasiveProceduresCasesComponent } from './invasive-procedures-cases/in
 import { InvasiveProceduresDashboardComponent } from './invasive-procedures-dashboard/invasive-procedures-dashboard.component';
 import { InvasiveProceduresDepartmentsComponent } from './invasive-procedures-departments/invasive-procedures-departments.component';
 import { InvasiveProceduresRoutingModule } from './invasive-procedures-routing.module';
+import { ReportsHomeBackButtonModule } from '../shared/components/reports-home-back-button/reports-home-back-button.module';
 
 @NgModule({
   declarations: [
@@ -39,7 +40,8 @@ import { InvasiveProceduresRoutingModule } from './invasive-procedures-routing.m
     MatDatepickerModule,
     MatNativeDateModule,
     MatSelectModule,
-    MatTooltipModule
+    MatTooltipModule,
+    ReportsHomeBackButtonModule,
   ]
 })
 export class InvasiveProceduresModule {}

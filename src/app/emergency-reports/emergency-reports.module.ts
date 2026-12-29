@@ -12,18 +12,22 @@ import { MatTableModule } from '@angular/material/table';
 import { MatToolbarModule } from '@angular/material/toolbar';
 
 import { EmergencyBloodProductsDashboardComponent } from './emergency-blood-products-dashboard.component';
+import { EmergencyProtectionLevelsDashboardComponent } from './emergency-protection-levels-dashboard.component';
 import { EmergencyReportsHomeComponent } from './emergency-reports-home.component';
 import { EmergencyReportsRoutingModule } from './emergency-reports-routing.module';
+import { ReportsHomeBackButtonModule } from '../shared/components/reports-home-back-button/reports-home-back-button.module';
 
 @NgModule({
   declarations: [
     EmergencyReportsHomeComponent,
     EmergencyBloodProductsDashboardComponent,
+    EmergencyProtectionLevelsDashboardComponent,
   ],
   imports: [
     CommonModule,
     ReactiveFormsModule,
     EmergencyReportsRoutingModule,
+    ReportsHomeBackButtonModule,
     MatToolbarModule,
     MatCardModule,
     MatFormFieldModule,

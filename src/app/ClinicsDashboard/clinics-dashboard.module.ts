@@ -15,6 +15,7 @@ import { MatDatepickerModule } from '@angular/material/datepicker';
 import { MatNativeDateModule } from '@angular/material/core';
 
 import { ClinicsForDashboardComponent } from './clinics-dashboard.component';
+import { CustomMaterialModule } from '../core/material.module';
 
 @NgModule({
   declarations: [ClinicsForDashboardComponent],
@@ -31,7 +32,8 @@ import { ClinicsForDashboardComponent } from './clinics-dashboard.component';
     MatCardModule,
     MatProgressSpinnerModule,
     MatDatepickerModule,
-    MatNativeDateModule
+    MatNativeDateModule,
+    CustomMaterialModule,
   ],
   exports: [ClinicsForDashboardComponent]
 })

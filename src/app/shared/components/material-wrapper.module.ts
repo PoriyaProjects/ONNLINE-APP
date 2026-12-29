@@ -16,8 +16,10 @@ import { MatTabsModule } from '@angular/material/tabs';
 import { MatExpansionModule } from '@angular/material/expansion';
 import { MatDialogModule } from '@angular/material/dialog';
 import { MatCheckboxModule } from '@angular/material/checkbox';
+import { ReportsHomeBackButtonModule } from './reports-home-back-button/reports-home-back-button.module';
 
 @NgModule({
+  imports: [ReportsHomeBackButtonModule],
   exports: [
     MatCardModule,
     MatButtonModule,
@@ -35,7 +37,8 @@ import { MatCheckboxModule } from '@angular/material/checkbox';
     MatTabsModule,
     MatExpansionModule,
     MatDialogModule,
-    MatCheckboxModule
+    MatCheckboxModule,
+    ReportsHomeBackButtonModule,
   ]
 })
 export class MaterialWrapper { }
