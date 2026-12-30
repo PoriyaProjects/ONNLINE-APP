@@ -195,11 +195,17 @@ export class EmergencyInfrastructureService {
       );
   }
 
-  fetchHistory(): Observable<EmergencyInfrastructureHistoryRow[]> {
+  fetchHistory(instituteId?: string): Observable<EmergencyInfrastructureHistoryRow[]> {
     return this.http
       .post(`${BASE_URL}FetchEmergencyInfrastructureReportHistory`, {}, { headers: JSON_HEADERS })
       .pipe(
-        map((response) => asRows(response).map(mapHistory).sort((a, b) => b.ReportID - a.ReportID)),
+        map((response) => {
+          let rows = asRows(response).map(mapHistory).sort((a, b) => b.ReportID - a.ReportID);
+          if (instituteId) {
+            rows = rows.filter((row) => !row.InstituteID || row.InstituteID === instituteId);
+          }
+          return rows;
+        }),
         catchError(asmxError),
       );
   }

@@ -57,7 +57,10 @@ function resourceXml(tag: string, item: EmergencyInfrastructureResourceDto | und
   ].join('\n');
 }
 
-function xmlNumber(value: number | null): string {
+function xmlNumber(value: number | null | undefined): string {
+  if (value === null || value === undefined) {
+    return '';
+  }
   const n = Number(value);
   return isFinite(n) ? String(n) : '';
 }

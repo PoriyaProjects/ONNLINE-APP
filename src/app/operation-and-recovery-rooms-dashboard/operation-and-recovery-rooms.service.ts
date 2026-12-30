@@ -24,7 +24,7 @@ export class OperationAndRecoveryRoomsService {
 
   generateXml(): Observable<OperationRecoveryRoomsXmlResult> {
     return this.http
-      .post(`${BASE_URL}OperationAndRecoveryRoomsGenerate`, {}, {
+    .post(`${BASE_URL}../OperationAndRecoveryRoomsGenerate.ashx`, {}, {
         headers: REQUEST_HEADERS,
         responseType: 'text',
         observe: 'response',
