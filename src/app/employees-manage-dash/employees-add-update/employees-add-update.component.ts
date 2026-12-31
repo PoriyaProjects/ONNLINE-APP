@@ -1116,6 +1116,8 @@ export class EmployeesAddUpdateComponent implements OnInit {
       this.empType = "doctor";
     } else if (sektor == "899") {
       this.empType = "stager";
+    } else if (sektor == "039" || sektor == "001") {
+      this.empType = "nurse";
     } else {
       this.empType = "none";
     }

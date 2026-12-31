@@ -180,7 +180,7 @@ export class WhatsappDepartmentsDashboardComponent implements OnInit, OnDestroy 
 
   private readStatsRows(response: any): any[] | null {
     const rows = response && response['d'] !== undefined ? response['d'] : response;
-    if (!Array.isArray(rows) || rows.length === 0) {
+    if (!Array.isArray(rows)) {
       return null;
     }
     return rows;
@@ -206,7 +206,7 @@ export class WhatsappDepartmentsDashboardComponent implements OnInit, OnDestroy 
         next: (response: any) => {
           this.statsLoading = false;
           const rows = response && response['d'] !== undefined ? response['d'] : response;
-          if (!Array.isArray(rows) || rows.length === 0) {
+          if (!Array.isArray(rows)) {
             this.statsRows = [];
             this.statsError = 'לא ניתן לטעון את נתוני השיחות.';
             return;
@@ -252,7 +252,6 @@ export class WhatsappDepartmentsDashboardComponent implements OnInit, OnDestroy 
 
   chooseService(ser) {
     this.employee_service_action = ser;
-    this.getPatientsForWhatsapp();
     this.getDepartmentsWhatsAppUsers();
   }
 

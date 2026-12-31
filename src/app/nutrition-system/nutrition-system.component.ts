@@ -32,7 +32,7 @@ export class NutritionSystemComponent implements OnInit {
   numberOfClinics: number;
 
   displayedColumns: string[] = ['RoomNumber', 'IDNumber', 'FirstName', 'FatherName', 'DepartName', 'CurrentAllergy'
-    , 'OldAllergy', 'FoodType', 'NutritionAnamnezes', 'FoodTexture', 'LiquidCertification', 'EatingNotes'];
+    , 'OldAllergy', 'FoodType', 'Food_Anamnesis', 'FoodTexture', 'Liquid_Type', 'Food_Orders'];
 
   applyFilter(event) {
     let filterValue;

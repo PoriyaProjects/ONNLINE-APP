@@ -306,7 +306,7 @@
 
 .wa-workspace {
   display: grid;
-  grid-template-columns: minmax(250px, 300px) minmax(0, 1fr) minmax(270px, 340px);
+  grid-template-columns: minmax(0, 7fr) minmax(0, 3fr);
   gap: 12px;
   padding: 12px;
   flex: 1;
