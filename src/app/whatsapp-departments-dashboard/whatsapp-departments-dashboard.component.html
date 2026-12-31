@@ -79,41 +79,6 @@
         </mat-toolbar>
 
         <div class="wa-workspace">
-            <aside class="wa-panel">
-                <div class="wa-panel__head">אנשי קשר</div>
-                <div class="wa-panel__tools">
-                    <div class="wa-search-row">
-                        <mat-form-field class="wa-field">
-                            <mat-label>חיפוש לפי ת.ז</mat-label>
-                            <input matInput [(ngModel)]="_searchNewPatient" placeholder="תעודת זהות..">
-                        </mat-form-field>
-                        <button mat-mini-fab type="button" class="wa-search-btn" matTooltip="חיפוש"
-                            (click)="searchNewPatient()">
-                            <mat-icon>search</mat-icon>
-                        </button>
-                    </div>
-                    <mat-form-field class="wa-field">
-                        <mat-label>סינון מהרשימה</mat-label>
-                        <input matInput (keyup)="applyFilter2($event.target.value)" placeholder="הקלד..">
-                    </mat-form-field>
-                </div>
-                <div class="wa-empty" *ngIf="contacts.length == 0">טוען...</div>
-                <mat-list role="list" class="wa-list" *ngIf="contacts.length != 0">
-                    <mat-list-item role="listitem" class="wa-item" *ngFor="let contact of contacts_filter"
-                        [class.wa-item--active]="contact === currentContact" (click)="openChat(contact)">
-                        <span class="wa-avatar" [class.wa-avatar--on]="contact.Active == 1"
-                            [class.wa-avatar--off]="contact.Active != 1">
-                            <mat-icon mat-list-icon>account_circle</mat-icon>
-                        </span>
-                        <span mat-line matTooltip="תאריך: {{contact.Visit_Date}}&#13; גיל: {{contact.Age}}">
-                            {{ contact.FirstName }} {{ contact.FatherName }} {{ contact.LastName }}
-                            — {{ contact.CellNumber }}
-                            <em>{{ contact.Type }}</em>
-                        </span>
-                    </mat-list-item>
-                </mat-list>
-            </aside>
-
             <section class="wa-chat" [formGroup]="newMessage"
                 [class.wa-chat--open]="currentContact !== undefined">
                 <div class="wa-thread" #scrollTarget *ngIf="currentContact !== undefined">
@@ -155,7 +120,7 @@
 
                 <div class="wa-chat__placeholder" *ngIf="currentContact === undefined">
                     <mat-icon>forum</mat-icon>
-                    <p>בחר איש קשר או שיחה כדי להתחיל</p>
+                    <p>בחר שיחה כדי להתחיל</p>
                 </div>
 
                 <div class="wa-composer"

@@ -327,7 +327,7 @@ export class CommercialSupportFormDialogComponent {
     this.secondaryAttachments = [
       { label: 'מכתב תמיכה מהחברה', key: 'SupportLetter', hasFile: this.hasFormFile('SupportLetter') },
       { label: 'תוכנית של הקורס/הכנס', key: 'ConferenceApproval', hasFile: this.hasFormFile('ConferenceApproval') },
-      { label: 'מסמך אחר', key: 'AdditionalDocument', hasFile: this.hasFormFile('AdditionalDocument') },
+      { label: 'אישור מנהל ישיר', key: 'AdditionalDocument', hasFile: this.hasFormFile('AdditionalDocument') },
       { label: 'מסמך אחר 2', key: 'SupportLetter2', hasFile: this.hasFormFile('SupportLetter2') }
     ];
   }

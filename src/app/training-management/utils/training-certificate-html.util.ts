@@ -460,7 +460,7 @@ function buildAclsCertificateHtml(
   .signature-right img { width: 45mm; }
   .gender-verb { top: 53.5%; left: 77%; width: 7.1%; height: 2.25%; background: #fff url(data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAQAAAAECAYAAACp8Z5+AAAAAXNSR0IArs4c6QAAAARnQU1BAACxjwv8YQUAAAAJcEhZcwAADsMAAA7DAcdvqGQAAAAQSURBVBhXY/iPBkgW+P8fAHg8P8Hpkr/2AAAAAElFTkSuQmCC) repeat; color: #000; font-size: 14pt; font-weight: 400; line-height: 1.15; direction: rtl; text-align: right; padding-top: 1.15mm; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
   .gender-verb span { display: block; white-space: nowrap; background: #fff url(data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAQAAAAECAYAAACp8Z5+AAAAAXNSR0IArs4c6QAAAARnQU1BAACxjwv8YQUAAAAJcEhZcwAADsMAAA7DAcdvqGQAAAAQSURBVBhXY/iPBkgW+P8fAHg8P8Hpkr/2AAAAAElFTkSuQmCC) repeat; -webkit-print-color-adjust: exact; }
-  .session-date { top: 94.4%; left: 43.55%; width: 18.1%; font-size: 13pt; font-weight: 700; line-height: 1.2; direction: ltr; white-space: nowrap; }
+  .session-date { top: 94.76%; left: 43.55%; width: 18.1%; font-size: 13pt; font-weight: 700; line-height: 1.2; direction: ltr; white-space: nowrap; }
   .expiry-date { top: 96.5%; left: 3%; width: 34%; font-size: 10.5pt; line-height: 1.35; direction: rtl; text-align: left; white-space: nowrap; }
   .expiry-date .ltr { display: inline-block; direction: ltr; unicode-bidi: embed; font-weight: 700; border-bottom: 0.8pt solid #000; }
 </style>

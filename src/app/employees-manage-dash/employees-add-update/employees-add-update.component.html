@@ -255,24 +255,19 @@
                                     <input matInput placeholder="אוניברסיטה" formControlName="InternUniversity">
                                 </mat-form-field>
                             </div>
-                            <div class="col-3" *ngIf="empType == 'doctor' && managerType != 'stager'">
+                            <div class="col-3" *ngIf="empType == 'doctor' || empType == 'nurse'">
                                 <mat-form-field class="example-full-width">
-                                    <mat-label>מספר רישיון רופא</mat-label>
+                                    <mat-label>מספר רישיון</mat-label>
                                     <input *ngIf="managerType == 'admin'" type="text" matInput
-                                        placeholder="מספר רישיון רופא" formControlName="DocLicence">
-                                    <input *ngIf="managerType != 'admin'" type="text" matInput
-                                        placeholder="מספר רישיון רופא" formControlName="DocLicence" required>
+                                        placeholder="מספר רישיון" formControlName="DocLicence">
                                 </mat-form-field>
                             </div>
-                            <div class="col-3" id="employees" *ngIf="empType == 'doctor' && managerType != 'stager'">
+                            <div class="col-3" id="employees" *ngIf="empType == 'doctor' || empType == 'nurse'">
                                 <mat-form-field appearance="fill" class="example-full-width">
                                     <span matPrefix>קבלת רישיון &nbsp;</span>
                                     <input matInput *ngIf="managerType == 'admin'" formControlName="DocStartExperience"
                                         placeholder="תאריך קבלת רישיון" [matDatepicker]="picker4"
                                         (focus)="picker4.open()">
-                                    <input matInput *ngIf="managerType != 'admin'" formControlName="DocStartExperience"
-                                        placeholder="תאריך קבלת רישיון" [matDatepicker]="picker4"
-                                        (focus)="picker4.open()" required>
                                     <mat-datepicker-toggle matSuffix [for]="picker4">
                                     </mat-datepicker-toggle>
                                     <mat-datepicker #picker4></mat-datepicker>
